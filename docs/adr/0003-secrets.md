@@ -6,7 +6,7 @@
 ## Decision
 
 Wi-Fi password, access token and PIN are stored unencrypted in NVS, in the namespace
-`tdeck_ha`.
+`card_adv_ha`.
 
 ## Options
 

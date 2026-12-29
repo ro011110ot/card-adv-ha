@@ -1,6 +1,6 @@
 ---
 name: home-assistant-client
-description: Home Assistant WebSocket client for the T-Deck firmware. Use when working on authentication, dashboards (lovelace/config), entity subscriptions, card mapping, service calls, maintenance actions, permissions, the mock server, or when reading the real Home Assistant instance through scripts or MCP.
+description: Home Assistant WebSocket client for the Cardputer firmware. Use when working on authentication, dashboards (lovelace/config), entity subscriptions, card mapping, service calls, maintenance actions, permissions, the mock server, or when reading the real Home Assistant instance through scripts or MCP.
 ---
 
 # Home Assistant client

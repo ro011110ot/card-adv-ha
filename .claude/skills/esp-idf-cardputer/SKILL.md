@@ -1,9 +1,9 @@
 ---
-name: esp-idf-tdeck
-description: ESP-IDF v6.1.1 work for the LilyGO T-Deck Plus. Use when building, flashing or monitoring the firmware, changing sdkconfig, partitions, NVS, tasks or PSRAM use, writing drivers (display, touch, keyboard, trackball, SD, battery), or preparing images for the bmorcelli Launcher.
+name: esp-idf-cardputer
+description: ESP-IDF v6.1.1 work for the M5Stack Cardputer Adv. Use when building, flashing or monitoring the firmware, changing sdkconfig, partitions, NVS, tasks or PSRAM use, writing drivers (display, touch, keyboard, trackball, SD, battery), or preparing images for the bmorcelli Launcher.
 ---
 
-# ESP-IDF on the T-Deck Plus
+# ESP-IDF on the Cardputer Adv
 
 Verified 2026-12-28 with ESP-IDF v6.1.1, GCC esp-15.2.0_20251204 and esptool 5.7.0.
 Device tested 2026-12-28 by the user, installed through the Launcher: display colours and

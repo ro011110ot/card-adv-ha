@@ -1,6 +1,6 @@
 # Configuration
 
-Copy `config.example.json` to `/tdeck-ha/config.json` on the SD card (FAT32) and fill it in.
+Copy `config.example.json` to `/card-adv-ha/config.json` on the SD card (FAT32) and fill it in.
 The setup web page and the settings on the device change the same values.
 
 | Field | Meaning | Default |
@@ -11,7 +11,7 @@ The setup web page and the settings on the device change the same values.
 | `home_assistant.dashboard` | URL path of the start dashboard, empty: default | empty |
 | `home_assistant.ca_file` | PEM file of an own CA in the same folder, up to 3071 bytes | none |
 | `home_assistant.ca_cert` | The same certificate as text | none |
-| `device.name` | Name shown on the device | `T-Deck` |
+| `device.name` | Name shown on the device | `Cardputer` |
 | `device.pin` | 4 to 8 digits, protects the maintenance area | none |
 | `device.timezone` | POSIX time zone | Central Europe |
 | `device.language` | Code such as `de`, see [languages](languages.md). Empty: as in Home Assistant | empty |

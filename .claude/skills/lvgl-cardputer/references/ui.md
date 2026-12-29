@@ -58,6 +58,6 @@ cd tools/mock_ha && uv run pytest -n 3     # screenshots in sim/build/shots
 ```
 
 Always look at the screenshots. For a window, start `uv run mock_ha.py` in
-`tools/mock_ha`, then `sim/build/tdeck_sim http://127.0.0.1:8123` or `tdeck_sim setup`. Keys:
+`tools/mock_ha`, then `sim/build/card_adv_sim http://127.0.0.1:8123` or `card_adv_sim setup`. Keys:
 arrows, enter, backspace, `m` menu, `h` hold, `n`/`p` view. The window mode is built, but
 was not tried yet.

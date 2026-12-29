@@ -1,9 +1,9 @@
 ---
-name: lvgl-tdeck
-description: LVGL 9.6.1 user interface work for the 320x240 T-Deck Plus. Use when writing or reviewing screens, widgets, styles, fonts, icons, focus and input handling, draw buffers or LVGL locking, or when building the PC simulator and its screenshots.
+name: lvgl-cardputer
+description: LVGL 9.6.1 user interface work for the 320x240 Cardputer Adv. Use when writing or reviewing screens, widgets, styles, fonts, icons, focus and input handling, draw buffers or LVGL locking, or when building the PC simulator and its screenshots.
 ---
 
-# LVGL 9.6.1 on the T-Deck Plus
+# LVGL 9.6.1 on the Cardputer Adv
 
 Verified 2026-12-28 against `lvgl/lvgl` 9.6.1 and `espressif/esp_lvgl_port` 2.9.3
 sources. Setup, dashboards, control pages, graphs, languages, the layout file and the

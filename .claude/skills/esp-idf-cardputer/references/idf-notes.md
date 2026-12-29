@@ -42,7 +42,7 @@ Source: local documentation in `$IDF_PATH/docs/en` and the spikes in this reposi
 | `Tool doesn't match supported version` | Another Xtensa GCC on `PATH`, often from `export-esp.sh` |
 | Clang used in the cross build | `CC=clang` from the shell; `tools/idf.sh` unsets it |
 | No activation script for v6.1.1 | Installer did not create it; use `tools/idf.sh` |
-| Boot loop after a flash mode change | Reported in earlier T-Deck work with octal flash mode; keep the default DIO/QIO |
+| Boot loop after a flash mode change | Reported in earlier Cardputer work with octal flash mode; keep the default DIO/QIO |
 
 ## Console
 

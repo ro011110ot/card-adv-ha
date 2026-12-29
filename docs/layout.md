@@ -1,7 +1,7 @@
 # Layout
 
 What is shown comes from the dashboards in Home Assistant. The optional file
-`/tdeck-ha/layout.json` on the SD card changes how it looks. Start with
+`/card-adv-ha/layout.json` on the SD card changes how it looks. Start with
 [`layout.example.json`](layout.example.json); every field is optional.
 
 | Field | Meaning | Default |

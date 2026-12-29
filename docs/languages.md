@@ -18,7 +18,7 @@ uv run --no-project tools/check_languages.py fr.json
 ```
 
 Fill in the right side of each line, keep placeholders such as `%s` in the same order, and
-copy the file to `/tdeck-ha/languages/fr.json`. The name is the language code of Home
+copy the file to `/card-adv-ha/languages/fr.json`. The name is the language code of Home
 Assistant. Empty or missing texts stay English; entries with other placeholders are ignored.
 `_decimal` is the decimal separator, `.` or `,`. Files are limited to 32 KB. The card must
 stay in the device, it is read at every start. A file named `de.json` changes German texts.

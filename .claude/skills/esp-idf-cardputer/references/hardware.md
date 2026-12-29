@@ -1,6 +1,6 @@
 # Hardware
 
-Sources: `Xinyuan-LilyGO/T-Deck` (`examples/UnitTest/utilities.h`, `boards/T-Deck.json`,
+Sources: `Xinyuan-LilyGO/Cardputer` (`examples/UnitTest/utilities.h`, `boards/Cardputer.json`,
 `examples/Keyboard_ESP32C3`) and `bmorcelli/Launcher` commit d08b8a3
 (`boards/lilygo-t-deck`), read 2026-12-28.
 

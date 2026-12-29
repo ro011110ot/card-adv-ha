@@ -23,7 +23,7 @@
 - Run `check_config` before a restart of Home Assistant or the host and stop on errors.
 - After a restart poll `get_config` until `state` is `RUNNING`.
 - Every action needs a PIN and a confirmation that names the consequence. Host shutdown
-  also warns that the T-Deck cannot turn the VM back on.
+  also warns that the Cardputer cannot turn the VM back on.
 
 ## Code
 
@@ -44,6 +44,6 @@ restart; for other jobs the result is unknown. Jobs are never repeated after a r
 ## Accounts
 
 1. Normal user: dashboards and control. Maintenance mostly unavailable.
-2. Separate admin user only for the T-Deck: with maintenance.
+2. Separate admin user only for the Cardputer: with maintenance.
 
 Each token can be revoked on its own in HA. Use a token of its own for the device.

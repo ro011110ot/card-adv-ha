@@ -1,18 +1,18 @@
-# TDeck-HA
+# CardAdv-HA
 
-Standalone firmware for the LilyGO T-Deck Plus to show and control Home Assistant.
+Standalone firmware for the M5Stack Cardputer Adv to show and control Home Assistant.
 
 **Status:** version 0.1.0. Setup, live dashboards, control pages, graphs, languages, the
 layout file, the maintenance overview and restarting Home Assistant were tested on a
-T-Deck Plus. The other maintenance actions were tested in a simulator only.
+Cardputer Adv. The other maintenance actions were tested in a simulator only.
 
 ## Install
 
 **With the [bmorcelli Launcher](https://github.com/bmorcelli/Launcher)** (recommended, keeps
-your other firmware): download `tdeck-ha-VERSION-launcher.bin` from the
-[releases](https://github.com/ro011110ot/tdeck-ha/releases), copy it to the SD card or upload it in
+your other firmware): download `card-adv-ha-VERSION-launcher.bin` from the
+[releases](https://github.com/ro011110ot/card-adv-ha/releases), copy it to the SD card or upload it in
 the web page of the Launcher, and install it there. It needs a partition of 1664 KB. If an
-update does not fit into the old partition, delete only `tdeckh` in the Launcher and install
+update does not fit into the old partition, delete only `card_advh` in the Launcher and install
 again. The settings stay.
 
 **Without the Launcher:** this **replaces the Launcher and its partition table and
@@ -20,7 +20,7 @@ deletes all stored settings**, so other firmware on the device is lost. This ima
 device yet, so it is not part of the releases. `tools/release.sh` builds it.
 
 ```bash
-esptool --chip esp32s3 write-flash 0x0 tdeck-ha-VERSION-full-flash.bin
+esptool --chip esp32s3 write-flash 0x0 card-adv-ha-VERSION-full-flash.bin
 ```
 
 ## Access token
@@ -37,7 +37,7 @@ On the first start the device offers three ways, all with the same values:
    code. Open `http://192.168.4.1` and fill in the form.
 2. **On the device:** choose the Wi-Fi and Home Assistant, type password and token.
 3. **SD card:** copy [`docs/config.example.json`](docs/config.example.json) to
-   `/tdeck-ha/config.json` and fill it in.
+   `/card-adv-ha/config.json` and fill it in.
 
 All fields, precedence and security notes: [`docs/configuration.md`](docs/configuration.md).
 Change or delete the settings later in the menu under Settings.
@@ -71,7 +71,7 @@ first. The device **cannot turn a host on again** after shutting it down.
 | a normal user (recommended) | yes | yes | no |
 | an administrator | yes | yes | yes |
 
-For maintenance create a separate administrator for the T-Deck, so that you can revoke its
+For maintenance create a separate administrator for the Cardputer, so that you can revoke its
 token alone. The PIN protects the menu, not the token: it is stored unencrypted, see
 [docs/adr/0003-secrets.md](docs/adr/0003-secrets.md).
 
