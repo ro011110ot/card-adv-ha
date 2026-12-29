@@ -21,6 +21,7 @@
 #define LOOP_MS 1000
 #define BATTERY_SECONDS 10
 #define MEMORY_SECONDS 60
+#define JSON_RESERVE_BYTES (24 * 1024)
 /* Without a cable the battery stays below 4.2 V. */
 #define USB_POWER_MV 4250
 #define CLOCK_IS_SET_AFTER 1700000000
@@ -82,7 +83,13 @@ static void save_pin_failures(int count)
     xTaskNotify(s_main_task, REQUEST_PIN_FAILURES, eSetBits);
 }
 
+static size_t free_memory(void)
+{
+    return heap_caps_get_free_size(MALLOC_CAP_DEFAULT);
+}
+
 static const ui_platform_t s_platform = {
+    .free_memory = free_memory,
     .scan_wifi = network_scan_wifi,
     .find_servers = network_find_servers,
     .start_portal = network_start_portal,
@@ -268,26 +275,37 @@ static void update_status(bool read_battery)
 
 static void log_memory(void)
 {
-    ESP_LOGI(TAG, "free: internal %u KB (lowest %u, largest block %u), PSRAM %u KB",
-             (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024,
-             (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024,
-             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024,
-             (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024);
+    ESP_LOGI(TAG, "free: %u KB (lowest %u, largest block %u), largest message %u KB",
+             (unsigned)heap_caps_get_free_size(MALLOC_CAP_DEFAULT) / 1024,
+             (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_DEFAULT) / 1024,
+             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_DEFAULT) / 1024,
+             (unsigned)s_client.largest_tree / 1024);
+    /* Unused bytes of the stacks. */
+    static const char *const tasks[] = {"main", "network", "websocket_task", "taskLVGL"};
+    for (size_t i = 0; i < sizeof(tasks) / sizeof(tasks[0]); i++) {
+        TaskHandle_t task = xTaskGetHandle(tasks[i]);
+        if (task) {
+            ESP_LOGI(TAG, "stack %s: %u free", tasks[i],
+                     (unsigned)uxTaskGetStackHighWaterMark(task));
+        }
+    }
 }
 
-static void *psram_malloc(size_t size)
+/* A message that does not fit is dropped before it takes the memory that the user
+ * interface, Wi-Fi and TLS need to go on. */
+static void *json_malloc(size_t size)
 {
-    return heap_caps_malloc_prefer(size, 2, MALLOC_CAP_SPIRAM, MALLOC_CAP_DEFAULT);
+    return free_memory() > size + JSON_RESERVE_BYTES ? malloc(size) : NULL;
 }
 
 void app_main(void)
 {
     const esp_partition_t *app = esp_ota_get_running_partition();
-    ESP_LOGI(TAG, "tdeck-ha %s in partition %s at 0x%lx, %lu KB",
+    ESP_LOGI(TAG, "card-adv-ha %s in partition %s at 0x%lx, %lu KB",
              esp_app_get_description()->version, app->label,
              (unsigned long)app->address, (unsigned long)app->size / 1024);
     s_main_task = xTaskGetCurrentTaskHandle();
-    cJSON_InitHooks(&(cJSON_Hooks){.malloc_fn = psram_malloc, .free_fn = free});
+    cJSON_InitHooks(&(cJSON_Hooks){.malloc_fn = json_malloc, .free_fn = free});
 
     board_init();
     board_sd_t card;

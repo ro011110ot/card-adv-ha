@@ -152,7 +152,7 @@ static void open_portal(void)
     uint8_t mac[6] = {0};
     esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP);
     char ssid[24], password[13];
-    snprintf(ssid, sizeof(ssid), "TDeck-HA-%02X%02X", mac[4], mac[5]);
+    snprintf(ssid, sizeof(ssid), "CardHA-%02X%02X", mac[4], mac[5]);
     random_password(password, sizeof(password) - 1);
     s_portal_running = true;
     wifi_start_access_point(ssid, password);

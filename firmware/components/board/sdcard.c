@@ -10,7 +10,7 @@
 
 static const char *TAG = "sdcard";
 
-/* Long traces and a shared bus: fall back to a slow clock for difficult cards. */
+/* Fall back to a slow clock for difficult cards. */
 static const int s_clocks_khz[] = {20000, 4000};
 static sdmmc_card_t *s_card;
 
@@ -25,10 +25,10 @@ static void deselect(void)
 static esp_err_t mount(int clock_khz)
 {
     sdmmc_host_t host = SDSPI_HOST_DEFAULT();
-    host.slot = BOARD_SPI_HOST;
+    host.slot = SD_SPI_HOST;
     host.max_freq_khz = clock_khz;
     sdspi_device_config_t slot = SDSPI_DEVICE_CONFIG_DEFAULT();
-    slot.host_id = BOARD_SPI_HOST;
+    slot.host_id = SD_SPI_HOST;
     slot.gpio_cs = PIN_SD_CS;
     const esp_vfs_fat_mount_config_t config = {
         .format_if_mount_failed = false,

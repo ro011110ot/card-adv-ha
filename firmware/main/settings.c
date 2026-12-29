@@ -11,14 +11,14 @@
 #include "nvs.h"
 #include "nvs_flash.h"
 
-#define NAMESPACE "tdeck_ha"
+#define NAMESPACE "card_adv_ha"
 #define KEY_CONFIG "config"
 #define KEY_FILE "file_crc"
 #define KEY_LANGUAGE "language"
 #define KEY_PIN_FAILURES "pin_failures"
 #define MAX_TEXT_BYTES (32 * 1024)
 #define LANGUAGE_FOLDER "languages"
-#define FOLDER BOARD_SD_PATH "/tdeck-ha/"
+#define FOLDER BOARD_SD_PATH "/card-adv-ha/"
 #define FILE_PATH FOLDER "config.json"
 #define NEW_FILE_PATH FOLDER "config.new"
 
@@ -155,7 +155,7 @@ bool settings_import(config_t *config, char error[CONFIG_ERROR_SIZE])
     char *text = read_file(FILE_PATH, CONFIG_MAX_JSON_BYTES, &length);
     if (!text) {
         snprintf(error, CONFIG_ERROR_SIZE,
-                 "No SD card, no file /tdeck-ha/config.json, or it is too large");
+                 "No SD card, no file /card-adv-ha/config.json, or it is too large");
         return false;
     }
     bool ok = config_parse(config, text, length, error) &&

@@ -2,10 +2,6 @@
 
 #include "board_private.h"
 #include "esp_err.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
-
-#define KEYBOARD_BOOT_MS 500
 
 static void output(gpio_num_t pin, int level)
 {
@@ -15,31 +11,30 @@ static void output(gpio_num_t pin, int level)
 
 void board_init(void)
 {
-    output(PIN_LCD_BACKLIGHT, 0);
-    output(PIN_POWER, 1);
-    /* Nobody may listen on the shared bus before its driver runs. */
+    /* Nobody may listen on a bus before its driver runs. */
     output(PIN_LCD_CS, 1);
     output(PIN_SD_CS, 1);
-    output(PIN_LORA_CS, 1);
-    TickType_t powered_at = xTaskGetTickCount();
-    vTaskDelay(pdMS_TO_TICKS(50));
+    output(PIN_CAP_CS, 1);
 
-    const spi_bus_config_t bus = {
-        .mosi_io_num = PIN_SPI_MOSI,
-        .miso_io_num = PIN_SPI_MISO,
-        .sclk_io_num = PIN_SPI_SCK,
+    const spi_bus_config_t lcd_bus = {
+        .mosi_io_num = PIN_LCD_MOSI,
+        .miso_io_num = -1,
+        .sclk_io_num = PIN_LCD_SCK,
         .quadwp_io_num = -1,
         .quadhd_io_num = -1,
         .max_transfer_sz = BOARD_WIDTH * DRAW_BUFFER_LINES * sizeof(uint16_t),
     };
-    ESP_ERROR_CHECK(spi_bus_initialize(BOARD_SPI_HOST, &bus, SPI_DMA_CH_AUTO));
-
-    /* A card must enter SPI mode before other traffic uses the bus. */
-    board_sd_t sd;
-    board_sd_poll(&sd);
+    ESP_ERROR_CHECK(spi_bus_initialize(LCD_SPI_HOST, &lcd_bus, SPI_DMA_CH_AUTO));
+    const spi_bus_config_t sd_bus = {
+        .mosi_io_num = PIN_SD_MOSI,
+        .miso_io_num = PIN_SD_MISO,
+        .sclk_io_num = PIN_SD_SCK,
+        .quadwp_io_num = -1,
+        .quadhd_io_num = -1,
+    };
+    ESP_ERROR_CHECK(spi_bus_initialize(SD_SPI_HOST, &sd_bus, SPI_DMA_CH_AUTO));
 
     board_display_init();
     board_battery_init();
-    vTaskDelayUntil(&powered_at, pdMS_TO_TICKS(KEYBOARD_BOOT_MS));
     board_inputs_init();
 }

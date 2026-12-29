@@ -1,4 +1,4 @@
-/* Touch, keyboard, trackball and display timeout. */
+/* Keyboard and display timeout. */
 #pragma once
 
 /* Call with the UI lock held, after ui_create(). */
