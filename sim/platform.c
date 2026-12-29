@@ -26,6 +26,17 @@ static void later(bool *what)
     s_wanted_at = lv_tick_get();
 }
 
+/* SIM_MEMORY limits the memory of LVGL, which otherwise is unlimited. */
+static size_t free_memory(void)
+{
+    const char *limit = getenv("SIM_MEMORY");
+    lv_mem_monitor_t monitor;
+    lv_mem_monitor(&monitor);
+    size_t used = monitor.total_size - monitor.free_size;
+    size_t size = limit ? strtoul(limit, NULL, 10) : monitor.total_size;
+    return used < size ? size - used : 0;
+}
+
 static void scan_wifi(void)
 {
     later(&s_wanted.scan);
@@ -121,7 +132,7 @@ static void set_brightness(int level)
     printf("brightness %d\n", level);
 }
 
-/* The folder tdeck-ha of the SD card. */
+/* The folder card-adv-ha of the SD card. */
 static char *read_card(const char *format, const char *name)
 {
     const char *folder = getenv("SIM_CARD");
@@ -166,6 +177,7 @@ static void save_pin_failures(int count)
 }
 
 static const ui_platform_t s_platform = {
+    .free_memory = free_memory,
     .scan_wifi = scan_wifi,       .find_servers = find_servers,
     .start_portal = start_portal, .stop_portal = stop_portal,
     .try_config = try_config,     .save_config = save_config,
@@ -219,7 +231,7 @@ void platform_poll(void)
         }
     }
     if (wanted.portal) {
-        ui_portal_started("TDeck-HA-1A2B", "k7mwq3xrtp", "http://192.168.4.1");
+        ui_portal_started("CardHA-1A2B", "k7mwq3xrtp4n", "http://192.168.4.1");
     }
     if (wanted.wifi) {
         join_wifi();

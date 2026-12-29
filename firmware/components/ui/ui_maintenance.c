@@ -180,13 +180,6 @@ bool ui_maintenance_character(char character)
     return true;
 }
 
-static void on_digit(lv_event_t *event)
-{
-    if (!ui_is_hold(event)) {
-        ui_maintenance_character((char)(uintptr_t)lv_event_get_user_data(event));
-    }
-}
-
 static void open_pin(pin_mode_t mode, void (*next)(void))
 {
     lv_obj_t *page = ui_push_page(on_pin_closed);
@@ -202,20 +195,7 @@ static void open_pin(pin_mode_t mode, void (*next)(void))
     lv_obj_set_width(s_pin.dots, 130);
     s_pin.status = ui_label(page, &font_text_14, COLOR_ERROR);
     lv_obj_set_width(s_pin.status, FULL_WIDTH - 130 - GAP);
-    static const char keys[] = "123456789\b0\r";
-    for (size_t i = 0; keys[i]; i++) {
-        lv_obj_t *key = ui_target(page, (FULL_WIDTH - 2 * GAP) / 3, 34, on_digit,
-                                  (void *)(uintptr_t)keys[i]);
-        bool digit = keys[i] >= '0';
-        lv_obj_t *label = ui_label(key, digit ? &font_text_20 : &font_icon_16, COLOR_TEXT);
-        lv_label_set_text(label, digit               ? (char[]){keys[i], '\0'}
-                                 : keys[i] == '\b' ? ui_icon("arrow-left")
-                                                   : ui_icon("check"));
-        lv_obj_center(label);
-        if (keys[i] == '5') {
-            ui_set_focus(key);
-        }
-    }
+    ui_add_text(page, tr("Type the digits, then press Enter."), COLOR_DIM);
     show_pin("");
     if (mode == PIN_ENTER) {
         show_pin_wait();
@@ -401,7 +381,7 @@ static const char *question(ha_job_t job)
         return tr("Restart the host?\n\nThe configuration is checked first. Then Home "
                   "Assistant and all apps are off for several minutes.");
     case HA_JOB_SHUTDOWN:
-        return tr("Shut down the host?\n\nHome Assistant and all apps stop. The T-Deck "
+        return tr("Shut down the host?\n\nHome Assistant and all apps stop. The Cardputer "
                   "CANNOT turn the virtual machine or the computer on again, you have to "
                   "do that at the host.");
     default:
@@ -703,16 +683,6 @@ void ui_maintenance_update(void)
     update_progress();
 }
 
-static bool is_touched(void)
-{
-    for (lv_indev_t *i = lv_indev_get_next(NULL); i; i = lv_indev_get_next(i)) {
-        if (lv_indev_get_state(i) == LV_INDEV_STATE_PRESSED) {
-            return true;
-        }
-    }
-    return false;
-}
-
 static void on_timer(lv_timer_t *timer)
 {
     LV_UNUSED(timer);
@@ -730,8 +700,7 @@ static void on_timer(lv_timer_t *timer)
         return;
     }
     for (int i = 0; i < PAGE_COUNT; i++) {
-        if (s_pages[i].root && s_pages[i].outdated && ui_top_page() == s_pages[i].root &&
-            !is_touched()) {
+        if (s_pages[i].root && s_pages[i].outdated && ui_top_page() == s_pages[i].root) {
             rebuild((page_t)i);
         }
     }

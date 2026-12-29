@@ -1,8 +1,8 @@
 /* The user interface on the PC, connected to a Home Assistant WebSocket API.
  *
- * tdeck_sim URL|setup [DASHBOARD]              opens a window
- * tdeck_sim URL|setup [DASHBOARD] -- COMMAND.. runs commands without a window:
- *   wait MS | key NAME | type TEXT | touch X Y | hold X Y | swipe left|right
+ * card_adv_sim URL|setup [DASHBOARD]              opens a window
+ * card_adv_sim URL|setup [DASHBOARD] -- COMMAND.. runs commands without a window:
+ *   wait MS | key NAME | type TEXT
  *   submit FILE (settings from the setup web page) | offer (changed file on the card)
  *   see TEXT | gone TEXT (wait up to 5 s) | shot FILE.ppm
  *
@@ -20,17 +20,12 @@
 #include "transport.h"
 #include "ui.h"
 
-#define WIDTH 320
-#define HEIGHT 240
+#define WIDTH 240
+#define HEIGHT 135
 #define SEE_TIMEOUT_MS 5000
 
 static uint16_t s_frame[WIDTH * HEIGHT];
 static ha_client_t s_client;
-static struct {
-    bool pressed;
-    int32_t x, y;
-} s_touch;
-
 static uint32_t now_ms(void)
 {
     struct timespec now;
@@ -55,14 +50,6 @@ static void flush(lv_display_t *display, const lv_area_t *area, uint8_t *pixels)
     (void)area;
     (void)pixels;
     lv_display_flush_ready(display);
-}
-
-static void read_touch(lv_indev_t *indev, lv_indev_data_t *data)
-{
-    (void)indev;
-    data->point.x = s_touch.x;
-    data->point.y = s_touch.y;
-    data->state = s_touch.pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
 }
 
 static void step(void)
@@ -145,33 +132,10 @@ static bool press_key(const char *name)
     return false;
 }
 
-static void touch(int32_t x, int32_t y, uint32_t duration)
-{
-    s_touch.x = x;
-    s_touch.y = y;
-    s_touch.pressed = true;
-    run(duration);
-    s_touch.pressed = false;
-    run(80);
-}
-
-static void swipe(int32_t direction)
-{
-    s_touch.x = 160 - direction * 80;
-    s_touch.y = 150;
-    s_touch.pressed = true;
-    for (int i = 0; i < 16; i++) {
-        run(15);
-        s_touch.x += direction * 10;
-    }
-    s_touch.pressed = false;
-    run(80);
-}
-
 static bool execute(const char *command)
 {
     char text[128];
-    int x, y;
+    int x;
     if (sscanf(command, "wait %d", &x) == 1) {
         run((uint32_t)x);
     } else if (sscanf(command, "key %127s", text) == 1) {
@@ -185,12 +149,6 @@ static bool execute(const char *command)
         platform_submit(command + 7);
     } else if (strcmp(command, "offer") == 0) {
         ui_offer_import();
-    } else if (sscanf(command, "touch %d %d", &x, &y) == 2) {
-        touch(x, y, 80);
-    } else if (sscanf(command, "hold %d %d", &x, &y) == 2) {
-        touch(x, y, 600);
-    } else if (sscanf(command, "swipe %127s", text) == 1) {
-        swipe(strcmp(text, "left") == 0 ? -1 : 1);
     } else if (strncmp(command, "see ", 4) == 0) {
         return wait_for_text(command + 4, true);
     } else if (strncmp(command, "gone ", 5) == 0) {
@@ -234,9 +192,8 @@ static void on_window_key(lv_event_t *event)
 static void open_window(void)
 {
     lv_display_t *display = lv_sdl_window_create(WIDTH, HEIGHT);
-    lv_sdl_window_set_zoom(display, 2);
-    lv_sdl_window_set_title(display, "TDeck-HA");
-    lv_sdl_mouse_create();
+    lv_sdl_window_set_zoom(display, 3);
+    lv_sdl_window_set_title(display, "CardAdv-HA");
     lv_obj_t *catcher = lv_obj_create(lv_layer_sys());
     lv_obj_remove_style_all(catcher);
     lv_obj_set_size(catcher, 0, 0);
@@ -252,9 +209,6 @@ static void open_headless(void)
     lv_display_set_buffers(display, s_frame, NULL, sizeof(s_frame),
                            LV_DISPLAY_RENDER_MODE_DIRECT);
     lv_display_set_flush_cb(display, flush);
-    lv_indev_t *indev = lv_indev_create();
-    lv_indev_set_type(indev, LV_INDEV_TYPE_POINTER);
-    lv_indev_set_read_cb(indev, read_touch);
 }
 
 int main(int argc, char **argv)
@@ -265,7 +219,7 @@ int main(int argc, char **argv)
     }
     int positional = commands ? commands - 1 : argc;
     if (positional < 2 || positional > 3) {
-        fprintf(stderr, "usage: tdeck_sim URL|setup [DASHBOARD] [-- COMMAND...]\n");
+        fprintf(stderr, "usage: card_adv_sim URL|setup [DASHBOARD] [-- COMMAND...]\n");
         return 2;
     }
     lv_init();

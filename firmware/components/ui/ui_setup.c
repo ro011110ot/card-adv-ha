@@ -8,8 +8,8 @@
 
 #define MAX_NETWORKS 20
 #define MAX_SERVERS 4
-#define QR_SIZE 116
-#define CONFIG_PATH "/tdeck-ha/config.json"
+#define QR_SIZE 87 /* 29 modules with 3 pixels: up to 42 characters. */
+#define CONFIG_PATH "/card-adv-ha/config.json"
 
 static ha_client_t *s_client;
 static const ui_platform_t *s_platform;
@@ -107,9 +107,9 @@ void ui_open_text(const char *title, const char *hint, const char *initial, size
     lv_obj_set_style_radius(box, 8, 0);
     lv_obj_set_style_border_width(box, 1, 0);
     lv_obj_set_style_border_color(box, COLOR_DIM, 0);
-    lv_obj_set_style_pad_all(box, 8, 0);
+    lv_obj_set_style_pad_all(box, 4, 0);
     s_text.label = ui_label(box, &font_text_14, COLOR_TEXT);
-    lv_obj_set_width(s_text.label, FULL_WIDTH - 18);
+    lv_obj_set_width(s_text.label, FULL_WIDTH - 10);
     s_text.error = ui_add_text(page, "", COLOR_ERROR);
     ui_set_focus(ui_add_row(page, "check", tr("Continue"), on_text_submit, NULL));
     ui_add_text(page, hint, COLOR_DIM);
@@ -523,12 +523,11 @@ void ui_portal_started(const char *ssid, const char *password, const char *addre
     lv_qrcode_set_light_color(code, lv_color_white());
     lv_qrcode_update(code, text, (uint32_t)strlen(text));
     lv_obj_set_style_border_color(code, lv_color_white(), 0);
-    lv_obj_set_style_border_width(code, 6, 0);
+    lv_obj_set_style_border_width(code, 5, 0);
     lv_obj_t *steps = ui_label(s_portal_page, &font_text_12, COLOR_TEXT);
-    lv_obj_set_width(steps, FULL_WIDTH - QR_SIZE - 12 - GAP);
+    lv_obj_set_width(steps, FULL_WIDTH - QR_SIZE - 10 - GAP);
     lv_label_set_text_fmt(steps,
-                          tr("1. Join this Wi-Fi with a phone or PC, by QR code or by hand:\n"
-                          "%s\n%s\n\n2. Open in the browser:\n%s"),
+                          tr("1. Join this Wi-Fi:\n%s\n%s\n\n2. Then open:\n%s"),
                           ssid, password, address);
     ui_add_heading(s_portal_page, tr("This network exists only while this page is open."));
 }

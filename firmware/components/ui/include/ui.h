@@ -41,6 +41,7 @@ typedef enum {
 /* What the user interface wants from the device. Called with the UI lock held, so nothing
  * here may block; results arrive through the functions below. */
 typedef struct {
+    size_t (*free_memory)(void); /* Bytes. */
     void (*scan_wifi)(void);    /* -> ui_networks_found() */
     void (*find_servers)(void); /* -> ui_server_found(), needs Wi-Fi */
     /* -> ui_portal_started(), ui_settings_received(). The page changes a copy of

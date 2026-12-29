@@ -12,9 +12,9 @@
 #define TICK_MS 100
 #define SEND_AFTER_MS 500 /* Pause after the last change before it is sent. */
 #define SETTLE_MS 3000    /* Time for Home Assistant to report the new value. */
-#define SIDE_WIDTH 48     /* Touch areas for minus and plus. */
-#define ROW_HEIGHT 40
-#define CHART_HEIGHT 104
+#define SIDE_WIDTH 34     /* Space for minus and plus. */
+#define ROW_HEIGHT 30
+#define CHART_HEIGHT 72
 #define BAR_STEPS 1000
 #define DEFAULT_HOURS 24
 #define DAY_S 86400
@@ -47,7 +47,7 @@ typedef struct {
 
 static const struct {
     const char *label, *unit;
-    bool bar; /* A touch in the middle sets the value by its position. */
+    bool bar; /* Shows the value as a bar. */
 } s_kinds[CONTROL_COUNT] = {
     [CONTROL_BRIGHTNESS] = {N_("Brightness"), " %", true},
     [CONTROL_COLOR_TEMP] = {N_("White"), " K", true},
@@ -547,27 +547,7 @@ static void on_control(lv_event_t *event)
         step_value(control, *key == LV_KEY_RIGHT ? 1 : -1);
         return;
     }
-    lv_indev_t *touch = lv_indev_active();
-    if (!touch) {
-        if (code == LV_EVENT_SHORT_CLICKED) {
-            type_value(control);
-        }
-        return;
-    }
-    lv_point_t point;
-    lv_area_t area;
-    lv_indev_get_point(touch, &point);
-    lv_obj_get_coords(lv_event_get_target_obj(event), &area);
-    if (point.x < area.x1 + SIDE_WIDTH) {
-        step_value(control, -1);
-    } else if (point.x > area.x2 - SIDE_WIDTH) {
-        step_value(control, 1);
-    } else if (code == LV_EVENT_SHORT_CLICKED && control->bar) {
-        double part = (double)(point.x - area.x1 - SIDE_WIDTH) /
-                      (lv_area_get_width(&area) - 2 * SIDE_WIDTH);
-        double steps = round(part * (control->max - control->min) / control->step);
-        set_value(control, control->min + steps * control->step);
-    } else if (code == LV_EVENT_SHORT_CLICKED) {
+    if (code == LV_EVENT_SHORT_CLICKED) {
         type_value(control);
     }
 }
@@ -576,21 +556,20 @@ static lv_obj_t *add_control(lv_obj_t *page, control_t *control)
 {
     lv_obj_t *row = ui_target(page, FULL_WIDTH, ROW_HEIGHT, on_control, control);
     lv_obj_add_event_cb(row, on_control, LV_EVENT_KEY, control);
-    lv_obj_add_event_cb(row, on_control, LV_EVENT_LONG_PRESSED_REPEAT, control);
     ui_make_adjustable(row);
     lv_obj_t *minus = ui_label(row, &font_text_20, COLOR_FOCUS);
     lv_label_set_text(minus, "-");
-    lv_obj_align(minus, LV_ALIGN_LEFT_MID, 20, 0);
+    lv_obj_align(minus, LV_ALIGN_LEFT_MID, 12, 0);
     lv_obj_t *plus = ui_label(row, &font_text_20, COLOR_FOCUS);
     lv_label_set_text(plus, "+");
-    lv_obj_align(plus, LV_ALIGN_RIGHT_MID, -18, 0);
+    lv_obj_align(plus, LV_ALIGN_RIGHT_MID, -10, 0);
     control->label = ui_label(row, &font_text_14, COLOR_TEXT);
-    lv_obj_align(control->label, LV_ALIGN_CENTER, 0, s_kinds[control->kind].bar ? -5 : 0);
+    lv_obj_align(control->label, LV_ALIGN_CENTER, 0, s_kinds[control->kind].bar ? -4 : 0);
     if (s_kinds[control->kind].bar) {
         lv_obj_t *bar = lv_bar_create(row);
         lv_obj_remove_style_all(bar);
-        lv_obj_set_size(bar, FULL_WIDTH - 2 * SIDE_WIDTH, 5);
-        lv_obj_align(bar, LV_ALIGN_BOTTOM_MID, 0, -5);
+        lv_obj_set_size(bar, FULL_WIDTH - 2 * SIDE_WIDTH, 4);
+        lv_obj_align(bar, LV_ALIGN_BOTTOM_MID, 0, -4);
         lv_obj_set_clickable(bar, false);
         lv_obj_set_style_radius(bar, 2, LV_PART_MAIN);
         lv_obj_set_style_radius(bar, 2, LV_PART_INDICATOR);
@@ -648,7 +627,7 @@ static void add_colors(lv_obj_t *page)
 {
     int32_t width = (FULL_WIDTH - ((int32_t)COLOR_COUNT - 1) * GAP) / (int32_t)COLOR_COUNT;
     for (size_t i = 0; i < COLOR_COUNT; i++) {
-        lv_obj_t *swatch = ui_target(page, width, 30, on_color, (void *)(uintptr_t)i);
+        lv_obj_t *swatch = ui_target(page, width, 24, on_color, (void *)(uintptr_t)i);
         lv_obj_set_style_bg_color(swatch, lv_color_hex(s_colors[i].rgb), 0);
         lv_obj_set_style_outline_pad(swatch, 1, LV_STATE_FOCUS_KEY);
         if (i == 0) {
@@ -925,14 +904,14 @@ void ui_show_details(const char *entity_id, const char *name)
 
     ui_add_heading(page, name_copy ? name_copy : copy);
     lv_obj_t *box = ui_box(page);
-    lv_obj_set_size(box, FULL_WIDTH, 32);
+    lv_obj_set_size(box, FULL_WIDTH, 26);
     s_details.icon = ui_label(box, &font_icon_24, COLOR_DIM);
-    lv_obj_align(s_details.icon, LV_ALIGN_LEFT_MID, 8, 0);
+    lv_obj_align(s_details.icon, LV_ALIGN_LEFT_MID, 4, 0);
     s_details.value = ui_label(box, &font_text_20, COLOR_TEXT);
     lv_label_set_long_mode(s_details.value, LV_LABEL_LONG_MODE_DOTS);
-    lv_obj_set_size(s_details.value, FULL_WIDTH - 48,
+    lv_obj_set_size(s_details.value, FULL_WIDTH - 38,
                     lv_font_get_line_height(&font_text_20));
-    lv_obj_align(s_details.value, LV_ALIGN_LEFT_MID, 44, 0);
+    lv_obj_align(s_details.value, LV_ALIGN_LEFT_MID, 36, 0);
 
     lv_obj_t *targets[5] = {0};
     bool usable = ha_entity_is_available(entity);

@@ -83,7 +83,7 @@ static const field_t s_fields[] = {
 
 void config_set_defaults(config_t *config)
 {
-    *config = (config_t){.name = "T-Deck",
+    *config = (config_t){.name = "Cardputer",
                          .timezone = "CET-1CEST,M3.5.0,M10.5.0/3",
                          .brightness = 12,
                          .display_timeout_s = 60};

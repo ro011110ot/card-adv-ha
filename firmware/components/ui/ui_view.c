@@ -6,13 +6,13 @@
 #include "ui_format.h"
 #include "ui_private.h"
 
-#define ROW_HEIGHT 34
-#define BADGE_HEIGHT 26
-#define GRAPH_LINE_HEIGHT 18
-#define GRAPH_CHART_HEIGHT 72
+#define ROW_HEIGHT 26
+#define BADGE_HEIGHT 22
+#define GRAPH_LINE_HEIGHT 16
+#define GRAPH_CHART_HEIGHT 56
 #define TREND_WIDTH 48
 #define MIN_TREND_TILE 140 /* Narrower tiles have no space for a line. */
-#define MAX_CHARTS 8 /* Leaves some for the pages above the view. */
+#define MAX_CHARTS 4 /* Leaves some for the pages above the view. */
 #define GAUGE_STEPS 1000
 
 typedef struct {
@@ -121,20 +121,20 @@ static void build_tile(cell_t *cell, lv_obj_t *page)
     cell->box = ui_target(page, ui_tile_width(), ui_tile_height(), on_item, cell);
     int32_t top = (ui_tile_height() - DEFAULT_TILE_HEIGHT) / 2;
     cell->icon = ui_label(cell->box, &font_icon_24, COLOR_DIM);
-    lv_obj_align(cell->icon, LV_ALIGN_LEFT_MID, 6, 0);
-    cell->name = add_label(cell->box, &font_text_14, COLOR_TEXT, 36, top + 5,
-                           ui_tile_width() - 40);
+    lv_obj_align(cell->icon, LV_ALIGN_LEFT_MID, 4, 0);
+    cell->name = add_label(cell->box, &font_text_14, COLOR_TEXT, 32, top + 2,
+                           ui_tile_width() - 34);
     lv_obj_t *chart = NULL;
     if (cell->item->hours > 0 && cell->item->entity && ui_tile_width() >= MIN_TREND_TILE) {
         chart = add_chart(cell, &cell->item->entity, 1, true);
     }
-    int32_t width = ui_tile_width() - 40;
+    int32_t width = ui_tile_width() - 34;
     if (chart) {
-        lv_obj_set_pos(chart, ui_tile_width() - TREND_WIDTH - 5, top + 22);
-        lv_obj_set_size(chart, TREND_WIDTH, 20);
+        lv_obj_set_pos(chart, ui_tile_width() - TREND_WIDTH - 5, top + 18);
+        lv_obj_set_size(chart, TREND_WIDTH, 16);
         width -= TREND_WIDTH + 2;
     }
-    cell->value = add_label(cell->box, &font_text_12, COLOR_DIM, 36, top + 25, width);
+    cell->value = add_label(cell->box, &font_text_12, COLOR_DIM, 32, top + 20, width);
 }
 
 static void build_row(cell_t *cell, lv_obj_t *page)
@@ -142,8 +142,8 @@ static void build_row(cell_t *cell, lv_obj_t *page)
     cell->box = ui_target(page, FULL_WIDTH, ROW_HEIGHT, on_item, cell);
     cell->icon = ui_label(cell->box, &font_icon_16, COLOR_DIM);
     lv_obj_align(cell->icon, LV_ALIGN_LEFT_MID, 8, 0);
-    cell->name = add_label(cell->box, &font_text_14, COLOR_TEXT, 32, 9, 170);
-    cell->value = add_label(cell->box, &font_text_14, COLOR_DIM, 206, 9, 94);
+    cell->name = add_label(cell->box, &font_text_14, COLOR_TEXT, 28, 5, 118);
+    cell->value = add_label(cell->box, &font_text_14, COLOR_DIM, 148, 5, FULL_WIDTH - 154);
     lv_obj_set_style_text_align(cell->value, LV_TEXT_ALIGN_RIGHT, 0);
 }
 
@@ -151,14 +151,14 @@ static void build_gauge(cell_t *cell, lv_obj_t *page)
 {
     int32_t top = (ui_tile_height() - DEFAULT_TILE_HEIGHT) / 2;
     cell->box = ui_target(page, ui_tile_width(), ui_tile_height(), on_item, cell);
-    cell->name = add_label(cell->box, &font_text_12, COLOR_DIM, 8, top + 5,
-                           ui_tile_width() - 16);
-    cell->value = add_label(cell->box, &font_text_14, COLOR_TEXT, 8, top + 18,
-                            ui_tile_width() - 16);
+    cell->name = add_label(cell->box, &font_text_12, COLOR_DIM, 6, top + 2,
+                           ui_tile_width() - 12);
+    cell->value = add_label(cell->box, &font_text_14, COLOR_TEXT, 6, top + 15,
+                            ui_tile_width() - 12);
     cell->bar = lv_bar_create(cell->box);
     lv_obj_remove_style_all(cell->bar);
-    lv_obj_set_pos(cell->bar, 8, top + 37);
-    lv_obj_set_size(cell->bar, ui_tile_width() - 16, 4);
+    lv_obj_set_pos(cell->bar, 6, top + 32);
+    lv_obj_set_size(cell->bar, ui_tile_width() - 12, 4);
     lv_obj_set_clickable(cell->bar, false);
     lv_obj_set_style_radius(cell->bar, 2, LV_PART_MAIN);
     lv_obj_set_style_radius(cell->bar, 2, LV_PART_INDICATOR);
@@ -184,13 +184,13 @@ static void build_badge(cell_t *cell, lv_obj_t *page)
 static void build_heading(cell_t *cell, lv_obj_t *page)
 {
     cell->box = ui_box(page);
-    lv_obj_set_size(cell->box, FULL_WIDTH, 22);
+    lv_obj_set_size(cell->box, FULL_WIDTH, 19);
     bool icon = cell->item->icon != NULL;
     if (icon) {
         cell->icon = ui_label(cell->box, &font_icon_16, COLOR_DIM);
         lv_obj_align(cell->icon, LV_ALIGN_LEFT_MID, 2, 1);
     }
-    cell->name = add_label(cell->box, &font_text_14, COLOR_DIM, icon ? 24 : 2, 4,
+    cell->name = add_label(cell->box, &font_text_14, COLOR_DIM, icon ? 22 : 2, 2,
                            FULL_WIDTH - 28);
 }
 
@@ -211,9 +211,9 @@ static void build_graph(cell_t *cell, lv_obj_t *page)
     for (int32_t i = 0; i < lines; i++) {
         int32_t y = i * GRAPH_LINE_HEIGHT;
         lv_color_t color = chart ? ui_chart_color((size_t)i) : COLOR_DIM;
-        add_label(cell->value, &font_text_12, color, 8, y, 200);
+        add_label(cell->value, &font_text_12, color, 6, y, 142);
         lv_obj_t *value =
-            add_label(cell->value, &font_text_12, COLOR_TEXT, 212, y, FULL_WIDTH - 220);
+            add_label(cell->value, &font_text_12, COLOR_TEXT, 152, y, FULL_WIDTH - 158);
         lv_obj_set_style_text_align(value, LV_TEXT_ALIGN_RIGHT, 0);
     }
 }
@@ -354,6 +354,11 @@ void ui_view_build(lv_obj_t *page, const ha_client_t *client)
     }
     s_count = view->count;
     for (size_t i = 0; i < s_count; i++) {
+        if (ui_memory_is_low(UI_VIEW_RESERVE)) {
+            /* A device without memory would restart and show the same view again. */
+            s_count = i;
+            break;
+        }
         s_cells[i].item = &view->items[i];
         build_cell(&s_cells[i], page);
         /* Badges have any width. Start a new line so that the tiles stay in columns. */
@@ -362,10 +367,9 @@ void ui_view_build(lv_obj_t *page, const ha_client_t *client)
             lv_obj_set_flex_in_new_track(s_cells[i].box, true);
         }
     }
-    if (view->truncated) {
+    if (view->truncated || s_count < view->count) {
         lv_obj_t *note = ui_label(page, &font_text_12, COLOR_WARNING);
-        lv_label_set_text_fmt(note, tr("Only the first %d items are shown"),
-                              HA_MAX_ITEMS_PER_VIEW);
+        lv_label_set_text_fmt(note, tr("Only the first %d items are shown"), (int)s_count);
     }
     ui_view_update(client);
 }

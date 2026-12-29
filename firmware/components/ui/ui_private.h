@@ -34,12 +34,12 @@ typedef enum {
 #define COLOR_WARNING ui_color(UI_COLOR_WARNING)
 #define COLOR_ERROR ui_color(UI_COLOR_ERROR)
 
-#define SCREEN_WIDTH 320
-#define SCREEN_HEIGHT 240
-#define BAR_HEIGHT 22
-#define GAP 6
+#define SCREEN_WIDTH 240
+#define SCREEN_HEIGHT 135
+#define BAR_HEIGHT 20
+#define GAP 4
 #define FULL_WIDTH (SCREEN_WIDTH - 2 * GAP)
-#define DEFAULT_TILE_HEIGHT 46
+#define DEFAULT_TILE_HEIGHT 38
 #define UI_DEFAULT_DASHBOARD "lovelace" /* Its name in layout.json. */
 
 /* Building blocks from ui.c. */
@@ -49,8 +49,13 @@ lv_obj_t *ui_label(lv_obj_t *parent, const lv_font_t *font, lv_color_t color);
 lv_obj_t *ui_target(lv_obj_t *parent, int32_t width, int32_t height,
                     lv_event_cb_t callback, void *user_data);
 
+/* True if building more objects could leave too little for everything else. */
+bool ui_memory_is_low(size_t reserve);
+#define UI_VIEW_RESERVE (40 * 1024)
+#define UI_PAGE_RESERVE (28 * 1024)
+
 /* Pages lie on top of each other. on_close may be NULL. Returns NULL if there are too many
- * pages. */
+ * pages or too little memory. */
 lv_obj_t *ui_push_page(void (*on_close)(void));
 void ui_pop_page(void);
 void ui_pop_all_pages(void);

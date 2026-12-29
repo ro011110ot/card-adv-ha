@@ -78,7 +78,7 @@ void wifi_init(void (*on_change)(void))
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     s_station = esp_netif_create_default_wifi_sta();
     esp_netif_create_default_wifi_ap();
-    esp_netif_set_hostname(s_station, "tdeck-ha");
+    esp_netif_set_hostname(s_station, "card-adv-ha");
     /* The driver must not write to the NVS that is shared with other firmware. */
     wifi_init_config_t config = WIFI_INIT_CONFIG_DEFAULT();
     config.nvs_enable = 0;

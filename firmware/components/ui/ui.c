@@ -14,8 +14,10 @@
 #define TARGET_BIT 0     /* Can be focused. */
 #define ADJUSTABLE_BIT 1 /* Left and right change the value. */
 #define MAX_PAGES 12
+#define SCROLL_STEP 60
 
 static ha_client_t *s_client;
+static const ui_platform_t *s_platform;
 static unsigned s_changes;
 
 static lv_obj_t *s_title_target, *s_title;
@@ -163,6 +165,33 @@ static lv_obj_t *find_target(ui_key_t direction, const lv_area_t *from)
     return state.best;
 }
 
+/* Without a touch screen the keys must also reach texts between and below the targets.
+ * Scrolls and returns true if next is not close to the visible part of the page. */
+static bool scroll_page(ui_key_t direction, lv_obj_t *next)
+{
+    lv_obj_t *page = s_pages[s_top].root;
+    lv_area_t visible, target;
+    lv_obj_get_coords(page, &visible);
+    int32_t distance = INT32_MAX;
+    if (next && next != s_title_target) {
+        lv_obj_get_coords(next, &target);
+        distance = direction == UI_KEY_DOWN ? target.y2 - visible.y2
+                                            : visible.y1 - target.y1;
+    }
+    if (distance <= SCROLL_STEP) {
+        return false;
+    }
+    int32_t left = direction == UI_KEY_DOWN ? lv_obj_get_scroll_bottom(page)
+                   : direction == UI_KEY_UP ? lv_obj_get_scroll_top(page)
+                                            : 0;
+    if (left <= 0) {
+        return false;
+    }
+    int32_t step = left < SCROLL_STEP ? left : SCROLL_STEP;
+    lv_obj_scroll_by(page, 0, direction == UI_KEY_DOWN ? -step : step, LV_ANIM_OFF);
+    return true;
+}
+
 static void move_focus(ui_key_t direction)
 {
     lv_obj_t *current = s_pages[s_top].focus;
@@ -173,7 +202,7 @@ static void move_focus(ui_key_t direction)
         direction = UI_KEY_DOWN; /* Start with the first target. */
     }
     lv_obj_t *next = find_target(direction, &from);
-    if (next) {
+    if (!scroll_page(direction, next) && next) {
         ui_set_focus(next);
     }
 }
@@ -200,9 +229,15 @@ static lv_obj_t *add_page_root(void)
     return root;
 }
 
+bool ui_memory_is_low(size_t reserve)
+{
+    return s_platform->free_memory() < reserve;
+}
+
 lv_obj_t *ui_push_page(void (*on_close)(void))
 {
-    if (s_top + 1 == MAX_PAGES) {
+    if (s_top + 1 == MAX_PAGES || ui_memory_is_low(UI_PAGE_RESERVE)) {
+        ui_show_message(tr("Not enough memory for this page"));
         return NULL;
     }
     s_top++;
@@ -261,15 +296,16 @@ lv_obj_t *ui_add_heading(lv_obj_t *page, const char *text)
 lv_obj_t *ui_add_row(lv_obj_t *page, const char *icon, const char *text,
                      lv_event_cb_t callback, void *user_data)
 {
-    lv_obj_t *row = ui_target(page, FULL_WIDTH, 36, callback, user_data);
+    lv_obj_t *row = ui_target(page, FULL_WIDTH, LV_SIZE_CONTENT, callback, user_data);
+    lv_obj_set_style_min_height(row, 26, 0);
+    lv_obj_set_style_pad_ver(row, 4, 0);
     lv_obj_t *symbol = ui_label(row, &font_icon_16, COLOR_DIM);
     lv_label_set_text(symbol, ui_icon(icon));
-    lv_obj_align(symbol, LV_ALIGN_LEFT_MID, 8, 0);
+    lv_obj_set_pos(symbol, 6, 1);
     lv_obj_t *label = ui_label(row, &font_text_14, COLOR_TEXT);
-    lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_DOTS);
-    lv_obj_set_size(label, FULL_WIDTH - 40, lv_font_get_line_height(&font_text_14));
+    lv_obj_set_width(label, FULL_WIDTH - 34);
     lv_label_set_text(label, text);
-    lv_obj_align(label, LV_ALIGN_LEFT_MID, 32, 0);
+    lv_obj_set_pos(label, 28, 0);
     return row;
 }
 
@@ -341,11 +377,12 @@ static void ask(const char *text, const ha_action_t *action, const char *entity)
     s_question.expired = false;
     lv_obj_t *label = ui_label(page, &font_text_14, COLOR_TEXT);
     lv_obj_set_width(label, FULL_WIDTH);
-    lv_obj_set_style_pad_ver(label, 16, 0);
+    lv_obj_set_style_pad_ver(label, 2, 0);
     lv_label_set_text(label, text);
     /* The safe answer comes first and gets the focus. */
     ui_set_focus(ui_add_row(page, "close", tr("Cancel"), on_answer, NULL));
     ui_add_row(page, "check", tr("Confirm"), on_answer, &s_question);
+    lv_obj_scroll_to_y(page, 0, LV_ANIM_OFF); /* The question is read first. */
 }
 
 void ui_ask(const char *text, void (*confirmed)(void))
@@ -381,7 +418,7 @@ static void navigate(const char *path)
             return;
         }
     }
-    ui_show_message(tr("This link cannot be opened on the T-Deck"));
+    ui_show_message(tr("This link cannot be opened on the Cardputer"));
 }
 
 void ui_run_action(const ha_action_t *action, const char *entity_id, const char *name)
@@ -394,7 +431,7 @@ void ui_run_action(const ha_action_t *action, const char *entity_id, const char 
         navigate(action->path);
         return;
     case HA_ACTION_UNSUPPORTED:
-        ui_show_message(tr("This action is not available on the T-Deck"));
+        ui_show_message(tr("This action is not available on the Cardputer"));
         return;
     case HA_ACTION_DEFAULT:
     case HA_ACTION_NONE:
@@ -528,41 +565,30 @@ static void change_view(int step)
     }
 }
 
-static void on_gesture(lv_event_t *event)
-{
-    LV_UNUSED(event);
-    lv_dir_t direction = lv_indev_get_gesture_dir(lv_indev_active());
-    if (direction == LV_DIR_LEFT) {
-        change_view(1);
-    } else if (direction == LV_DIR_RIGHT) {
-        change_view(-1);
-    }
-}
-
 static void create_status_bar(lv_obj_t *screen)
 {
     lv_obj_t *bar = ui_box(screen);
     lv_obj_set_size(bar, SCREEN_WIDTH, BAR_HEIGHT);
-    s_title_target = ui_target(bar, 214, BAR_HEIGHT - 2, on_title, NULL);
+    s_title_target = ui_target(bar, 146, BAR_HEIGHT - 2, on_title, NULL);
     lv_obj_set_pos(s_title_target, 2, 1);
     lv_obj_set_style_bg_opa(s_title_target, LV_OPA_TRANSP, 0);
     lv_obj_set_style_radius(s_title_target, 4, 0);
     lv_obj_t *menu = ui_label(s_title_target, &font_icon_16, COLOR_DIM);
     lv_label_set_text(menu, ui_icon("menu"));
-    lv_obj_align(menu, LV_ALIGN_LEFT_MID, 4, 0);
+    lv_obj_align(menu, LV_ALIGN_LEFT_MID, 2, 0);
     s_title = ui_label(s_title_target, &font_text_14, COLOR_TEXT);
     lv_label_set_long_mode(s_title, LV_LABEL_LONG_MODE_DOTS);
-    lv_obj_set_size(s_title, 184, lv_font_get_line_height(&font_text_14));
-    lv_obj_align(s_title, LV_ALIGN_LEFT_MID, 26, 0);
+    lv_obj_set_size(s_title, 120, lv_font_get_line_height(&font_text_14));
+    lv_obj_align(s_title, LV_ALIGN_LEFT_MID, 22, 0);
 
     s_time = ui_label(bar, &font_text_12, COLOR_TEXT);
-    lv_obj_align(s_time, LV_ALIGN_RIGHT_MID, -4, 0);
+    lv_obj_align(s_time, LV_ALIGN_RIGHT_MID, -3, 0);
     s_battery = ui_label(bar, &font_icon_16, COLOR_DIM);
-    lv_obj_align(s_battery, LV_ALIGN_RIGHT_MID, -42, 0);
+    lv_obj_align(s_battery, LV_ALIGN_RIGHT_MID, -38, 0);
     s_link = ui_label(bar, &font_icon_16, COLOR_DIM);
-    lv_obj_align(s_link, LV_ALIGN_RIGHT_MID, -62, 0);
+    lv_obj_align(s_link, LV_ALIGN_RIGHT_MID, -55, 0);
     s_wifi = ui_label(bar, &font_icon_16, COLOR_DIM);
-    lv_obj_align(s_wifi, LV_ALIGN_RIGHT_MID, -82, 0);
+    lv_obj_align(s_wifi, LV_ALIGN_RIGHT_MID, -72, 0);
 }
 
 void ui_set_status(const ui_status_t *status)
@@ -735,7 +761,9 @@ void ui_character(char character)
     } keys[] = {
         {'\r', UI_KEY_ENTER}, {'\n', UI_KEY_ENTER},     {'\b', UI_KEY_BACK},
         {'m', UI_KEY_MENU},   {'n', UI_KEY_NEXT_VIEW}, {'p', UI_KEY_PREVIOUS_VIEW},
-        {'h', UI_KEY_HOLD},
+        {'h', UI_KEY_HOLD},   {'\t', UI_KEY_MENU},    {'`', UI_KEY_BACK},
+        {';', UI_KEY_UP},     {'.', UI_KEY_DOWN},     {',', UI_KEY_LEFT},
+        {'/', UI_KEY_RIGHT},
     };
     lv_display_trigger_activity(NULL);
     if (ui_setup_character(character) || ui_maintenance_character(character)) {
@@ -752,11 +780,11 @@ void ui_create(ha_client_t *client, const ui_platform_t *platform,
                const config_t *config)
 {
     s_client = client;
+    s_platform = platform;
     ui_language_create(client);
     lv_obj_t *screen = lv_screen_active();
     lv_obj_set_style_bg_color(screen, COLOR_BACKGROUND, 0);
     lv_obj_set_scrollable(screen, false);
-    lv_obj_add_event_cb(screen, on_gesture, LV_EVENT_GESTURE, NULL);
     create_status_bar(screen);
     s_pages[0].root = add_page_root();
     s_veil = ui_box(screen);
@@ -773,7 +801,7 @@ void ui_create(ha_client_t *client, const ui_platform_t *platform,
     lv_obj_set_style_bg_color(s_toast, COLOR_PRESSED, 0);
     lv_obj_set_style_bg_opa(s_toast, LV_OPA_COVER, 0);
     lv_obj_set_style_radius(s_toast, 8, 0);
-    lv_obj_set_style_pad_all(s_toast, 8, 0);
+    lv_obj_set_style_pad_all(s_toast, 5, 0);
     lv_obj_align(s_toast, LV_ALIGN_BOTTOM_MID, 0, -GAP);
     lv_obj_set_hidden(s_toast, true);
     s_toast_timer = lv_timer_create(hide_toast, TOAST_MS, NULL);

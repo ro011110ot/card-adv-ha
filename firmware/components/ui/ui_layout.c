@@ -7,8 +7,8 @@
 #include "ui_private.h"
 
 #define DEFAULT_COLUMNS 2
-#define MAX_COLUMNS 3
-#define MIN_TILE_HEIGHT 40
+#define MAX_COLUMNS 2
+#define MIN_TILE_HEIGHT 36
 #define MAX_TILE_HEIGHT 100
 
 static uint32_t s_colors[UI_COLOR_COUNT] = {

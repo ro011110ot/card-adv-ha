@@ -74,7 +74,7 @@ static esp_err_t post_settings(httpd_req_t *request)
         return send_text(request, "400 Bad Request",
                          "Wi-Fi name, address or token is missing");
     }
-    esp_err_t err = send_text(request, "200 OK", "Saved. Continue on the T-Deck.");
+    esp_err_t err = send_text(request, "200 OK", "Saved. Continue on the Cardputer.");
     s_on_settings(s_config);
     return err;
 }

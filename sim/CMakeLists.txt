@@ -1,7 +1,7 @@
 # PC build of the portable parts: Home Assistant client, user interface and tests.
 # Needs the sources that the firmware build downloads to firmware/managed_components.
 cmake_minimum_required(VERSION 3.22)
-project(tdeck_ha_sim C)
+project(card_adv_ha_sim C)
 set(CMAKE_C_STANDARD 23)
 set(CMAKE_C_EXTENSIONS ON)
 find_package(CURL REQUIRED)
@@ -57,8 +57,12 @@ target_include_directories(ui PUBLIC ${COMPONENTS}/ui/include
 target_compile_definitions(ui PRIVATE UI_PIN_DELAY_MS=1500u UI_LOCK_AFTER_MS=4000u)
 target_link_libraries(ui PUBLIC ha config lvgl PRIVATE checked)
 
-add_executable(tdeck_sim main.c platform.c transport.c)
-target_link_libraries(tdeck_sim PRIVATE ui checked CURL::libcurl)
+add_executable(card_adv_sim main.c platform.c transport.c)
+target_link_libraries(card_adv_sim PRIVATE ui checked CURL::libcurl)
 
 add_executable(test_ha tests/test_ha.c)
 target_link_libraries(test_ha PRIVATE ha checked)
+
+add_executable(test_keymap tests/test_keymap.c ${COMPONENTS}/board/keymap.c)
+target_include_directories(test_keymap PRIVATE ${COMPONENTS}/board/include)
+target_link_libraries(test_keymap PRIVATE checked)

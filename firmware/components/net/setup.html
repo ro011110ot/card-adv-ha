@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TDeck-HA setup</title>
+<title>CardAdv-HA setup</title>
 <style>
   body { font: 16px/1.4 system-ui, sans-serif; margin: 0 auto; padding: 16px;
          max-width: 32rem; background: #0e1116; color: #e8edf2; }
@@ -22,7 +22,7 @@
 </style>
 </head>
 <body>
-<h1>TDeck-HA setup</h1>
+<h1>CardAdv-HA setup</h1>
 <form id="form">
   <fieldset><legend>Wi-Fi</legend>
     <label>Network <input name="wifi.ssid" list="networks" required maxlength="32"
@@ -55,7 +55,7 @@
 </form>
 <script>
   const german = {
-    "TDeck-HA setup": "TDeck-HA einrichten",
+    "CardAdv-HA setup": "CardAdv-HA einrichten",
     "Wi-Fi": "WLAN",
     "Network": "Netz",
     "Password": "Passwort",
@@ -71,9 +71,9 @@
     "Save and test": "Speichern und testen",
     "Unchanged if empty": "Leer lassen: unverändert",
     "Sending...": "Wird gesendet ...",
-    "The T-Deck does not answer. Are you still in its Wi-Fi?": "Das T-Deck antwortet nicht. Bist du noch in seinem WLAN?",
+    "The Cardputer does not answer. Are you still in its Wi-Fi?": "Das Cardputer antwortet nicht. Bist du noch in seinem WLAN?",
     "The current settings could not be loaded.": "Die aktuellen Einstellungen konnten nicht geladen werden.",
-    "Saved. Continue on the T-Deck.": "Gespeichert. Weiter geht es auf dem T-Deck.",
+    "Saved. Continue on the Cardputer.": "Gespeichert. Weiter geht es auf dem Cardputer.",
     "Wi-Fi name, address or token is missing": "WLAN-Name, Adresse oder Token fehlt"
   };
   const tr = (text) =>
@@ -137,7 +137,7 @@
       });
       show(await answer.text(), answer.ok ? "good" : "error");
     } catch {
-      show("The T-Deck does not answer. Are you still in its Wi-Fi?", "error");
+      show("The Cardputer does not answer. Are you still in its Wi-Fi?", "error");
     }
   });
   load().catch(() => show("The current settings could not be loaded.", "error"));
