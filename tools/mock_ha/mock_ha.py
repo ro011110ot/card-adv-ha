@@ -253,7 +253,7 @@ class MockHomeAssistant:
                 "state": self.run_state,
             }
         elif kind == "auth/current_user":
-            result = {"name": "T-Deck", "is_owner": False, "is_admin": self.admin}
+            result = {"name": "Cardputer", "is_owner": False, "is_admin": self.admin}
         elif kind == "get_services":
             result = self.maintenance["services"]
         elif kind == "repairs/list_issues":
@@ -284,7 +284,7 @@ class MockHomeAssistant:
             await self._error(socket, message, "unknown_command", "Unknown command.")
             return
         if kind in self.oversized:
-            result = "x" * 600_000
+            result = list(range(100_000))
         answer = {"id": message["id"], "type": "result", "success": True}
         await socket.send(json.dumps(answer | {"result": result}))
         if kind == "subscribe_entities":

@@ -3,7 +3,7 @@
 Configuration comes from the environment:
   HA_URL         for example https://homeassistant.local:8123
   HA_TOKEN       access token, or
-  HA_TOKEN_FILE  file with the token (default: ~/.config/tdeck-ha/token)
+  HA_TOKEN_FILE  file with the token (default: ~/.config/card-adv-ha/token)
   HA_CA_FILE     optional CA certificate for a private CA
 """
 
@@ -35,7 +35,7 @@ READ_ONLY_COMMANDS = frozenset(
         "repairs/list_issues",
     }
 )
-DEFAULT_TOKEN_FILE = Path("~/.config/tdeck-ha/token")
+DEFAULT_TOKEN_FILE = Path("~/.config/card-adv-ha/token")
 MAX_MESSAGE_BYTES = 32 * 1024 * 1024
 TIMEOUT_S = 20
 

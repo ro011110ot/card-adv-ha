@@ -22,12 +22,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Compare tag and firmware version
         if: github.ref_type == 'tag'
-        run: grep -qxF "project(tdeck_ha VERSION ${GITHUB_REF_NAME#v})" firmware/CMakeLists.txt
+        run: grep -qxF "project(card_adv_ha VERSION ${GITHUB_REF_NAME#v})" firmware/CMakeLists.txt
       - name: Build
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           . "$IDF_PATH/export.sh"
-          JOBS="$(nproc)" TDECK_IDF_ACTIVE=1 tools/release.sh
+          JOBS="$(nproc)" CARD_ADV_IDF_ACTIVE=1 tools/release.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: firmware
@@ -84,7 +84,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          image="tdeck-ha-${GITHUB_REF_NAME#v}-launcher.bin"
+          image="card-adv-ha-${GITHUB_REF_NAME#v}-launcher.bin"
           sha256sum "$image" | tee SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "TDeck-HA ${GITHUB_REF_NAME#v}" --generate-notes "$image" SHA256SUMS
+            --title "CardAdv-HA ${GITHUB_REF_NAME#v}" --generate-notes "$image" SHA256SUMS

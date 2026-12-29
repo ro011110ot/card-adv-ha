@@ -16,7 +16,7 @@ from PIL import Image
 from mock_ha import MockHomeAssistant, large_config
 
 ROOT = Path(__file__).parents[3]
-SIMULATOR = ROOT / "sim/build/tdeck_sim"
+SIMULATOR = ROOT / "sim/build/card_adv_sim"
 SHOTS = ROOT / "sim/build/shots"
 Scenario = Callable[[MockHomeAssistant], Awaitable[None]]
 
@@ -33,13 +33,14 @@ def simulate(
     card_language: str | None = None,
     pin: str | None = None,
     pin_failures: int = 0,
+    memory: int | None = None,
 ) -> str:
     """Run the simulator with commands, and the scenario at the same time.
 
     With setup the device starts without settings. "{url}" in a command or in the file of
-    the SD card (card) becomes the address of the mock. folder is the folder tdeck-ha of
+    the SD card (card) becomes the address of the mock. folder is the folder card-adv-ha of
     the card. pin turns the maintenance area on, an empty one is not chosen yet.
-    Returns the output.
+    memory limits the memory for the user interface. Returns the output.
     """
 
     async def run() -> str:
@@ -59,6 +60,8 @@ def simulate(
             environment["SIM_CARD"] = str(folder)
         if card_language:
             environment["SIM_LANGUAGE"] = card_language
+        if memory:
+            environment["SIM_MEMORY"] = str(memory)
         if pin is not None:
             environment["SIM_PIN"] = pin
             environment["SIM_PIN_FAILURES"] = str(pin_failures)
@@ -120,19 +123,19 @@ def test_rooms() -> None:
     assert not mock.calls
 
 
-def test_toggle_by_touch_and_trackball() -> None:
+def test_toggle_by_arrows_and_printed_arrows() -> None:
     mock = MockHomeAssistant()
-    # The first row of the weekly schedule, first by touch and then by trackball.
+    # The first row of the weekly schedule. The arrows are printed on ";" and ".".
     simulate(
         mock,
         "dashboard-week",
         "see 06:30",
         "shot week.ppm",
-        "touch 100 102",
-        "wait 200",
-        "key down",
-        "key down",
+        *["key down"] * 2,
         "key enter",
+        "wait 200",
+        "type .;",
+        "type \r",
         "wait 200",
         "shot week_focus.ppm",
     )
@@ -268,6 +271,14 @@ def test_home_assistant_restart() -> None:
     )
 
 
+def test_view_without_enough_memory_is_cut() -> None:
+    mock = MockHomeAssistant()
+    mock.dashboards["configs"]["big"] = large_config(8_000)
+    simulate(
+        mock, "big", "see Only the first", "key menu", "see Settings", memory=150_000
+    )
+
+
 def test_too_large_dashboard() -> None:
     mock = MockHomeAssistant()
     mock.dashboards["configs"]["big"] = large_config(600_000)
@@ -276,8 +287,8 @@ def test_too_large_dashboard() -> None:
 
 def test_large_dashboard_is_cut() -> None:
     mock = MockHomeAssistant()
-    mock.dashboards["configs"]["big"] = large_config(60_000)
-    simulate(mock, "big", "see Only the first 200 items")
+    mock.dashboards["configs"]["big"] = large_config(12_000)
+    simulate(mock, "big", "see Only the first 100 items")
 
 
 def test_rejected_action_is_shown() -> None:
@@ -287,22 +298,21 @@ def test_rejected_action_is_shown() -> None:
         mock,
         "dashboard-week",
         "see 06:30",
-        "touch 100 102",
+        *["key down"] * 2,
+        "key enter",
         "see Not allowed",
         "shot not_allowed.ppm",
     )
 
 
-@pytest.mark.parametrize(
-    ("direction", "expected"), [("left", "empty"), ("right", "empty")]
-)
-def test_swipe_changes_the_view(direction: str, expected: str) -> None:
+@pytest.mark.parametrize("command", ["key next", "key previous", "type n", "type p"])
+def test_keys_change_the_view(command: str) -> None:
     simulate(
         MockHomeAssistant(),
         "dashboard-rooms",
         "see Deckenlicht",
-        f"swipe {direction}",
-        f"see {expected}",
+        command,
+        "see empty",
     )
 
 
@@ -456,7 +466,7 @@ def test_setup_with_the_web_page(tmp_path: Path) -> None:
         None,
         "see With a phone",
         "key enter",
-        "see TDeck-HA-1A2B",
+        "see CardHA-1A2B",
         "shot setup_portal.ppm",
         f"submit {sent}",
         "see Choose the dashboard",
@@ -510,7 +520,8 @@ def test_cancelled_setup_keeps_the_old_connection() -> None:
         *["key back"] * 5,
         "gone On this device",
         "see 06:30",
-        "touch 100 102",
+        *["key down"] * 2,
+        "key enter",
         "wait 200",
     )
 
@@ -647,27 +658,6 @@ def test_control(name: str) -> None:
     assert call_data(mock) == expected
 
 
-def test_control_by_touch() -> None:
-    mock = MockHomeAssistant()
-    # Brightness: plus, then the middle of the bar. After that a colour.
-    simulate(
-        mock,
-        "dashboard-controls",
-        *open_control(0),
-        "touch 300 150",
-        "see Brightness: 55 %",
-        "wait 900",
-        "touch 160 150",
-        "see Brightness: 50 %",
-        "wait 900",
-        "shot control_touch.ppm",
-    )
-    assert call_data(mock) == [
-        ("light.turn_on", {"brightness_pct": 55}),
-        ("light.turn_on", {"brightness_pct": 50}),
-    ]
-
-
 def test_last_change_is_sent_when_the_page_is_closed() -> None:
     mock = MockHomeAssistant()
     simulate(
@@ -702,7 +692,7 @@ def test_graphs() -> None:
         mock,
         "dashboard-rooms",
         "see Deckenlicht",
-        *["key down"] * 9,
+        *["key down"] * 14,
         "wait 300",
         "shot graph_card.ppm",
         "key enter",
@@ -715,9 +705,11 @@ def test_graphs() -> None:
     assert requested == [["sensor.temperature", "sensor.humidity"]] * 2
 
 
-def test_trend_and_sensor_without_history() -> None:
+def test_trend_and_sensor_without_history(tmp_path: Path) -> None:
     mock = MockHomeAssistant()
     del mock.states["sensor.cpu"]["a"]["state_class"]
+    # Only wide tiles have a line.
+    folder = write_layout(tmp_path, columns=1)
     simulate(
         mock,
         "dashboard-system",
@@ -728,6 +720,7 @@ def test_trend_and_sensor_without_history() -> None:
         "key enter",
         "see No history available",
         "shot no_history.ppm",
+        folder=folder,
     )
     assert [r["statistic_ids"] for r in mock.statistics_requests] == [
         ["sensor.download"],
@@ -735,7 +728,7 @@ def test_trend_and_sensor_without_history() -> None:
     ]
 
 
-def test_graph_is_loaded_again_after_a_restart() -> None:
+def test_graph_is_loaded_again_after_a_restart(tmp_path: Path) -> None:
     mock = MockHomeAssistant()
 
     async def scenario(mock: MockHomeAssistant) -> None:
@@ -744,6 +737,8 @@ def test_graph_is_loaded_again_after_a_restart() -> None:
         await asyncio.sleep(1)
         await mock.start()
 
+    # Only wide tiles have a line.
+    folder = write_layout(tmp_path, columns=1)
     simulate(
         mock,
         "dashboard-system",
@@ -751,6 +746,7 @@ def test_graph_is_loaded_again_after_a_restart() -> None:
         "wait 6000",
         "see 23.4 %",
         scenario=scenario,
+        folder=folder,
     )
     assert len(mock.statistics_requests) == 2
 
@@ -885,7 +881,7 @@ def write_layout(folder: Path, **layout: object) -> Path:
 def test_layout_file(tmp_path: Path) -> None:
     folder = write_layout(
         tmp_path,
-        columns=3,
+        columns=2,
         tile_height=60,
         colors={"background": "#002B36", "surface": "#073642"},
         menu=["dashboard-week", "lovelace"],
@@ -897,11 +893,11 @@ def test_layout_file(tmp_path: Path) -> None:
     simulate(
         MockHomeAssistant(),
         "dashboard-rooms",
-        # Longer names are shortened in three columns.
+        # Longer names are shortened in two columns.
         "see Bettlicht",
         "gone Haustür",
         "gone Luftfeuchte",
-        "shot layout_3.ppm",
+        "shot layout_2.ppm",
         "key menu",
         "see Wochenplan",
         "gone Systeme",
@@ -919,7 +915,7 @@ def test_layout_file(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("layout", "error"),
     [
-        ({"columns": 9}, "columns: must be a whole number from 1 to 3"),
+        ({"columns": 9}, "columns: must be a whole number from 1 to 2"),
         ({"colors": {"text": "red"}}, "colors.text: must look like #1D242E"),
         ({"dashboards": {"x": {"hide": [1]}}}, "x.hide: must be a list of texts"),
         ({"rows": 1}, "rows: unknown field"),

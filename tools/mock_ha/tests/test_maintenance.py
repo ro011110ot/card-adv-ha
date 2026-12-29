@@ -27,7 +27,8 @@ def choose(row: int) -> list[str]:
     return [*["key down"] * row, "key enter"]
 
 
-CONFIRM = ["see Confirm", "key down", "key enter"]
+# A long question must be scrolled through before it can be confirmed.
+CONFIRM = ["see Confirm", *["key down"] * 6, "key enter"]
 
 
 def test_area_is_off_by_default() -> None:
@@ -88,22 +89,6 @@ def test_overview_in_german() -> None:
     ]
     simulate(mock, ROOMS, *commands, pin=PIN)
     assert not mock.calls
-
-
-def test_pin_by_touch() -> None:
-    mock = MockHomeAssistant()
-    # 2, 4, 6, 8, then the check mark.
-    keys = ((160, 91), (56, 129), (264, 129), (160, 167), (264, 205))
-    simulate(
-        mock,
-        ROOMS,
-        *MENU,
-        "key enter",
-        "see Enter the PIN",
-        *(f"touch {x} {y}" for x, y in keys),
-        "see Updates: 1",
-        pin=PIN,
-    )
 
 
 def test_wrong_pin_costs_time() -> None:
@@ -281,10 +266,10 @@ def test_restart_with_progress(row: int, service: str) -> None:
         *choose(row),
         *CONFIRM,
         "see Waiting until Home Assistant is back",
-        "shot restart_offline.ppm",
+        f"shot restart_offline_{row}.ppm",
         "see is starting...",
         "see Home Assistant is running again",
-        "shot restart_done.ppm",
+        f"shot restart_done_{row}.ppm",
         "key enter",
         "see Home Assistant 2026.12.3, connected",
         "see Updates: 1",
