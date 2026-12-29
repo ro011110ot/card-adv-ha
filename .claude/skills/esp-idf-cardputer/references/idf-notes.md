@@ -11,20 +11,17 @@ Source: local documentation in `$IDF_PATH/docs/en` and the spikes in this reposi
 
 ## Memory
 
-- Octal PSRAM: `CONFIG_SPIRAM=y`, `CONFIG_SPIRAM_MODE_OCT=y`, `CONFIG_SPIRAM_SPEED_80M=y`.
-- `malloc()` may use PSRAM. Allocations up to `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL`
-  (4096 here) prefer internal RAM. LVGL objects and cJSON are sent to PSRAM explicitly:
-  `lv_malloc_core()` in `board/display.c` and the cJSON hooks in `main.c`.
-- Large JSON: `heap_caps_malloc(size, MALLOC_CAP_SPIRAM)` with an explicit limit.
-- Draw buffers: internal, `MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL`.
-
+- No PSRAM: `malloc()` serves everything. Reasons and limits: `docs/adr/0001-platform.md`.
+- `lv_malloc_core()` in `board/display.c` restarts the device when memory is missing. The
+  hook for cJSON in `main.c` fails earlier, so that a large message cannot cause that.
+- Draw buffers: `MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL`, 240 x 16 pixels, two of them.
 - A `config_t` has about 4 KB: never put it on the stack of a task.
 
-## Tasks (run on the device)
+## Tasks
 
 | Task | Core | Work |
 | --- | --- | --- |
-| LVGL port | 1 | Screens, keyboard, trackball, touch |
+| LVGL port | 1 | Screens, keyboard |
 | `network` | 0 | Wi-Fi, scan, mDNS, setup page, opens, closes and writes the WebSocket |
 | `websocket_task` | 0 | Reads messages, calls the client |
 | main | 0 | SD card, NVS, battery, clock, memory log |
@@ -50,4 +47,4 @@ Source: local documentation in `$IDF_PATH/docs/en` and the spikes in this reposi
 never open the port twice: both readers lose lines.
 
 `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y` uses the built-in USB port. If a firmware breaks
-USB, hold the trackball (GPIO 0) during reset to enter download mode.
+USB, hold the button G0 during reset to enter download mode.

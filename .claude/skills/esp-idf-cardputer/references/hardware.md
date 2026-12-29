@@ -1,64 +1,43 @@
 # Hardware
 
-Sources: `Xinyuan-LilyGO/Cardputer` (`examples/UnitTest/utilities.h`, `boards/Cardputer.json`,
-`examples/Keyboard_ESP32C3`) and `bmorcelli/Launcher` commit d08b8a3
-(`boards/lilygo-t-deck`), read 2026-12-28.
+Sources, read 2026-12-29 and 2026-12-30: `m5stack/M5GFX`
+(`extras/board_spec/boards/m5cardputer_adv.json`), `m5stack/M5Unified` (`Power_Class.inl`)
+and `bmorcelli/Launcher` (`boards/m5stack-cardputer`). Nothing here is device tested yet.
 
-ESP32-S3, 240 MHz, 16 MB flash, 8 MB octal PSRAM.
+ESP32-S3FN8, 240 MHz, 8 MB flash, no PSRAM. No touch.
 
 | Function | GPIO |
 | --- | --- |
-| Peripheral power | 10, HIGH first |
-| Shared SPI | SCK 40, MOSI 41, MISO 38 |
-| Display ST7789 320x240 | CS 12, DC 11, backlight 42, no reset pin |
-| SD card | CS 39 |
-| LoRa SX1262 (unused) | CS 9, BUSY 13, RST 17, DIO1 45 |
-| I2C | SDA 18, SCL 8 |
-| Touch GT911 | INT 16, address 0x5D or 0x14: scan |
-| Keyboard | I2C 0x55, INT 46 |
-| Trackball | 3, 2, 15, 1; click 0 |
-| Battery ADC | 4 |
-| GPS (unused) | 43, 44 |
+| Display ST7789V2 240x135 | MOSI 35, SCK 36, CS 37, DC 34, RST 33 |
+| Backlight | 38, PWM |
+| SD card | SCK 40, MISO 39, MOSI 14, CS 12 |
+| I2C | SDA 8, SCL 9 |
+| Keyboard TCA8418 | I2C 0x34, INT 11 (not used, events are polled) |
+| Audio ES8311, motion BMI270 (unused) | I2C 0x18, 0x69 |
+| Button G0 | 0 |
+| Battery ADC | 10 |
+| LED (unused) | 21 |
+| Extension header | 3, 4, 5, 6, 13, 15, plus I2C and the SD bus |
 
-GPIO 26 to 37 belong to flash and octal PSRAM. Do not use them.
-
-## Power-up order
-
-1. GPIO 10 HIGH.
-2. CS 12, 39 and 9 HIGH, before the SPI bus is initialised.
-3. Display can start; wait about 500 ms before talking to the keyboard.
-
-Display, SD and LoRa share one bus. Attach display and SD to the same `spi_master` host;
-the driver arbitrates between its devices. Never drive the bus from outside the driver.
+Display and SD card use different SPI hosts. A radio on the extension header shares the
+bus of the SD card; its CS is GPIO 5, so that pin is HIGH.
 
 ## Display and backlight
 
-- Landscape: `swap_xy` and `mirror_x`. Touch reports portrait: `x = raw_y`,
-  `y = 239 - raw_x` (Launcher and LilyGO use the same mapping on the Plus).
-- GPIO 42 drives a chip with 16 brightness steps that counts pulses. Use
-  `board_backlight_set()`, not PWM: a low phase over about 3 ms switches it off.
-
-## SD card
-
-Mount it before the display starts: a card that is not yet in SPI mode can answer other
-traffic. `board_sd_poll()` tries 20 MHz, then 4 MHz, and never formats. ESP-IDF reads
-FAT32, not exFAT.
+- The panel shows 135x240 of a larger memory: offset 52, 40 in portrait. In landscape
+  (`swap_xy` and `mirror_x`) the gap is x 40, y 53. Colours are inverted.
+- PWM with 256 Hz and 8 bits. Below a duty of 16 the light stays off (values of M5GFX).
 
 ## Battery
 
-GPIO 4 through a 1:1 divider, calibrated ADC. There is no charge status signal.
-Device tested: 4.05 V on battery, 4.47 V with USB. A lithium cell never exceeds about
-4.25 V, so a higher reading means that USB power is connected.
+GPIO 10 through a 1:1 divider, calibrated ADC. No charge status signal is known. More than
+4.25 V is taken as USB power, as on the T-Deck; check this on the device.
 
-## Keyboard (own ESP32-C3)
+## Keyboard
 
-- Read 1 byte: ASCII of the pressed key, 0 for none. Device tested: 0x08 backspace, 0x0D enter,
-  0x20 space. There are no umlaut keys.
-- `0x01 <duty>`: backlight, 0 to 255. `0x02 <duty>`: Alt+B default, must exceed 30.
-- `0x03` raw matrix mode, `0x04` key mode. Older keyboard firmware may lack these.
-- Never send 0x20 to 0x23: they drive the keyboard's firmware update.
-
-## Trackball
-
-Falling-edge pulses, pull-ups on. **Device tested:** GPIO 3 up, 15 down, 1 left, 2 right.
-GPIO 0 is also the boot strap pin: held during reset, it enters download mode.
+- Registers: matrix 0x1D = 0x7F, 0x1E = 0xFF, number of events 0x03 (low 4 bits), events 0x04
+  (bit 7: pressed, 0: empty), status 0x02 (bit 3: events lost, write 1 to clear).
+- An event is `10 * line + position`, position 1 to 8. A line covers two columns with four
+  keys each. The layout is in `board/keymap.c` and tested by `sim/tests/test_keymap.c`.
+- Shift and Fn are remembered from press to release. Ctrl, Opt and Alt do nothing.
+- GPIO 0 is also the boot strap pin: held during reset, it enters download mode.

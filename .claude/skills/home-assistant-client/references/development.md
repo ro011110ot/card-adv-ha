@@ -11,7 +11,8 @@
 - `tools/mock_ha`: mock server with invented fixtures and end-to-end tests; `test_maintenance.py` for the maintenance area. Covered: wrong
   token, lost connection, restart, large config, unknown card, `config_not_found`,
   rejected action. The mock fails if a client subscribes with an empty `entity_ids`.
-- Limits: 512 KB per message, 200 items per view.
+- Limits: 56 KB for the kept parts of a message (`HA_MAX_TREE_BYTES`), 100 items per view.
+  A new request needs its members in `filter_result()` in `ha_client.c`.
 - While Home Assistant starts, `lovelace/config` may answer `unknown_command`: retry.
 
 ## MCP

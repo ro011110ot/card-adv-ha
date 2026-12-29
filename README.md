@@ -2,22 +2,20 @@
 
 Standalone firmware for the M5Stack Cardputer Adv to show and control Home Assistant.
 
-**Status:** version 0.1.0. Setup, live dashboards, control pages, graphs, languages, the
-layout file, the maintenance overview and restarting Home Assistant were tested on a
-Cardputer Adv. The other maintenance actions were tested in a simulator only.
+**Status:** in development. Tested in a simulator with a mock server only, **not on a
+device yet**. It is a port of [tdeck-ha](https://github.com/ro011110ot/tdeck-ha) for a
+device with a smaller screen, no touch and no PSRAM.
 
 ## Install
 
 **With the [bmorcelli Launcher](https://github.com/bmorcelli/Launcher)** (recommended, keeps
-your other firmware): download `card-adv-ha-VERSION-launcher.bin` from the
-[releases](https://github.com/ro011110ot/card-adv-ha/releases), copy it to the SD card or upload it in
-the web page of the Launcher, and install it there. It needs a partition of 1664 KB. If an
-update does not fit into the old partition, delete only `card_advh` in the Launcher and install
-again. The settings stay.
+your other firmware): build with `tools/release.sh`, copy
+`dist/card-adv-ha-VERSION-launcher.bin` to the SD card or upload it in the web page of the
+Launcher, and install it there. If an update does not fit into the old partition, delete
+only the partition of this firmware in the Launcher and install again. The settings stay.
 
 **Without the Launcher:** this **replaces the Launcher and its partition table and
-deletes all stored settings**, so other firmware on the device is lost. This image was not tried on a
-device yet, so it is not part of the releases. `tools/release.sh` builds it.
+deletes all stored settings**, so other firmware on the device is lost.
 
 ```bash
 esptool --chip esp32s3 write-flash 0x0 card-adv-ha-VERSION-full-flash.bin
@@ -46,13 +44,16 @@ Dashboards, views and cards are read from Home Assistant, nothing is built into 
 The language follows Home Assistant ([languages](docs/languages.md)). Columns, colours,
 menu and hidden cards can be changed with a file ([layout](docs/layout.md)).
 
-| Input | Action |
+| Key | Action |
 | --- | --- |
-| Trackball, Enter | Move, activate |
+| `;` `.` `,` `/` (printed arrows) | Move, scroll |
+| Enter | Activate |
+| Hold Enter, `h` | Hold action or details |
 | Left, right on a value | Decrease, increase. Enter types the value |
-| Hold the trackball, `h` | Hold action or details |
-| Backspace | Back |
-| `m`, `n`, `p` | Menu, next view, previous view |
+| Backspace, Esc | Back |
+| `m`, Tab, button G0 | Menu |
+| `n`, `p` | Next view, previous view |
+| Fn with an arrow or Esc | The same while a text is typed |
 
 ## Maintenance
 
@@ -80,10 +81,11 @@ token alone. The PIN protects the menu, not the token: it is stored unencrypted,
 - The token is stored unencrypted, see [ADR 0003](docs/adr/0003-secrets.md).
 - Certificates are checked against known authorities or your own CA, but not for expiry.
 - Graphs need long-term statistics, so only sensors with a `state_class` have lines.
-  At most 8 graphs per view and 4 lines per graph.
+  At most 4 graphs per view and 4 lines per graph.
 - English and German are built in, see [languages](docs/languages.md) for others.
 - Unsupported cards, such as maps and cameras, appear as a simple tile with type and entity.
-- A message of Home Assistant may have 512 KB, a view 200 items.
+- The device has no PSRAM. A view shows up to 100 items, fewer if the memory runs out, and
+  a very large dashboard may be refused. See [ADR 0001](docs/adr/0001-platform.md).
 
 ## Build
 
@@ -117,6 +119,7 @@ Do not use `idf.py flash` on a device with the Launcher: it replaces the Launche
 cmake -S sim -B sim/build -G Ninja      # after the first firmware build
 ninja -C sim/build && sim/build/test_ha
 sim/build/test_config docs/config.example.json
+sim/build/test_keymap
 cd tools/mock_ha && uv run pytest -n 3
 ```
 

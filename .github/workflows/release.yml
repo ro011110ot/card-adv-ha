@@ -63,6 +63,7 @@ jobs:
         run: |
           sim/build/test_ha
           sim/build/test_config docs/config.example.json
+          sim/build/test_keymap
           uv run --no-project tools/check_languages.py
       - name: End-to-end tests
         working-directory: tools/mock_ha

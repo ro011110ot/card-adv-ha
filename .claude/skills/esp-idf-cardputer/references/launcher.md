@@ -24,22 +24,22 @@ firmware. Only for users without a Launcher.
   and `Remove ...` delete that firmware or data.
 - Exception: if no other firmware is installed but old data partitions are, it may remove
   those (FAT or SPIFFS) without asking.
-- The Launcher sizes the partition for the image, rounded up to 64 KB (seen: 1603 KB image,
-  1664 KB partition). A later image that is larger needs a new partition: delete `card_advh`
-  in the Launcher and install again. The settings are in NVS and survive that.
+- The Launcher sizes the partition for the image, rounded up to 64 KB. A later image that is
+  larger needs a new partition: delete the old one of this firmware and install again. The
+  settings are in NVS and survive that.
 - A larger image can get a new partition next to the old one with the same name. The log
   line `card-adv-ha ... in partition` shows which one runs.
-- After a restart the last installed firmware starts, unless Enter or the trackball is
-  pressed on the Launcher start screen.
+- After a restart the last installed firmware starts, unless a key is pressed on the
+  start screen of the Launcher.
 
-## Default 16 MB table (`support_files/custom_16Mb.csv`)
+## Default 8 MB table
 
 | Name | Offset | Size |
 | --- | --- | --- |
 | nvs | 0x9000 | 0x5000 (20 KB) |
 | otadata | 0xE000 | 0x2000 |
-| app0 (Launcher, subtype test) | 0x10000 | 0x180000 |
-| coredump | 0x190000 | 0x10000 |
+| app0 (Launcher, subtype test) | 0x10000 | 0x150000 |
+| coredump | 0x160000 | 0x10000 |
 
 Other partitions are created at run time. Therefore:
 

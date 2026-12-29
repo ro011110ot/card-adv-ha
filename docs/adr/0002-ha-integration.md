@@ -1,7 +1,7 @@
 # ADR 0002: No Home Assistant plugin
 
 - Status: accepted (2026-12-28)
-- Date: 2026-12-28
+- Date: 2026-12-28, taken over from tdeck-ha
 
 ## Decision
 
@@ -74,6 +74,6 @@ the same detail screens. Actions in use: `more-info`, `toggle` and `perform-acti
   list it.
 - `history-graph` and `trend-graph` are added to the scope, after priority 1.
 - Undocumented commands stay in one module, because Home Assistant can change them.
-- JSON goes to PSRAM with a size limit. `get_services` is the largest response in regular
-  use, so it is filtered while it is parsed or read only for the maintenance area.
+- All responses are filtered while they are parsed, see [ADR 0001](0001-platform.md).
+  `get_services` is the largest one in regular use and read only for the maintenance area.
 - Reconsider a plugin only for a concrete card that matters and has no `entity` to map.

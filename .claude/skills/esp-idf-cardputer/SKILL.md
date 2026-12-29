@@ -1,30 +1,14 @@
 ---
 name: esp-idf-cardputer
-description: ESP-IDF v6.1.1 work for the M5Stack Cardputer Adv. Use when building, flashing or monitoring the firmware, changing sdkconfig, partitions, NVS, tasks or PSRAM use, writing drivers (display, touch, keyboard, trackball, SD, battery), or preparing images for the bmorcelli Launcher.
+description: ESP-IDF v6.1.1 work for the M5Stack Cardputer Adv. Use when building, flashing or monitoring the firmware, changing sdkconfig, partitions, NVS, tasks or memory use, writing drivers (display, keyboard, SD, battery), or preparing images for the bmorcelli Launcher.
 ---
 
 # ESP-IDF on the Cardputer Adv
 
-Verified 2026-12-28 with ESP-IDF v6.1.1, GCC esp-15.2.0_20251204 and esptool 5.7.0.
-Device tested 2026-12-28 by the user, installed through the Launcher: display colours and
-orientation, touch, backlight, keyboard, trackball directions, SD hot plug, battery voltage.
-Second test 2026-12-29: Wi-Fi, TLS with the certificate bundle, setup page, import from the
-SD card, NVS, trackball click, display timeout, reconnect after Wi-Fi loss, live values and
-switching. Third test the same day: long press, control pages, graphs, scrolling. After 5
-minutes 159 KB internal RAM (lowest 124) and 7.5 MB PSRAM were free. The compile time in
-the boot log was not updated by incremental builds, compare the ELF hash. A run of 7.5 hours
-(version `4fada57`, 27,062 s) kept these values constant. Version
-`23bf083` confirmed removing secrets from the file, German and English, and reconnecting
-after Wi-Fi loss. Version `41bd4bd` confirmed the layout file, the PIN with its delay and
-lock, the maintenance overview and the configuration check with an admin token; after 16
-minutes 158 KB internal RAM (lowest 124) and 7.5 MB PSRAM were free. Version 0.1.0
-restarted the real Home Assistant from the maintenance area and was connected again by
-itself after 42 seconds.
-
-Not confirmed on the device: mDNS search, setup by keyboard, a normal user's token, all
-maintenance actions except the check and the restart of Home Assistant, the full flash
-image.
-Update this after each hardware test.
+Built 2026-12-30 with ESP-IDF v6.1.1, GCC esp-15.2.0_20251204 and esptool 5.7.0.
+**Nothing was tested on a Cardputer Adv yet.** The code comes from tdeck-ha 0.1.0, where
+Wi-Fi, TLS, setup, dashboards and maintenance were tested on a T-Deck Plus. Update this
+after each hardware test, and compare the ELF hash in the boot log with the build.
 
 `esp_websocket_client` 1.9.0 leaves the TLS fields of `WEBSOCKET_EVENT_ERROR` uninitialised.
 Read them in `DISCONNECTED` or `CLOSED`, and only for `WEBSOCKET_ERROR_TYPE_TCP_TRANSPORT`.
@@ -70,7 +54,7 @@ tests, and publishes the Launcher image. Start the workflow by hand to test with
 
 ## References
 
-- [references/hardware.md](references/hardware.md): pins, power-up order, shared SPI bus,
-  keyboard protocol, trackball
+- [references/hardware.md](references/hardware.md): pins, display, SD card,
+  battery, keyboard controller and layout
 - [references/launcher.md](references/launcher.md): images, partitions, NVS, install paths
-- [references/idf-notes.md](references/idf-notes.md): v6 API changes, PSRAM, tasks, errors
+- [references/idf-notes.md](references/idf-notes.md): v6 API changes, memory, tasks, errors

@@ -23,19 +23,22 @@ overview, actions, progress). It knows only LVGL, `ha` and `config`.
 - `ui_ask()` for every action with consequences; "Cancel" has the focus.
 - The simulator shortens the PIN delay and the automatic lock, see `sim/CMakeLists.txt`.
 
-## Layout for 320x240
+## Layout for 240x135
 
-- Status bar 22 px, tiles in two columns (46 px high), full-width rows (34 px), gap 6 px.
+- Status bar 20 px, tiles in two columns (38 px high), full-width rows (26 px), gap 4 px.
+- Rows of `ui_add_row()` grow with their text. Tiles shorten it, about 10 characters fit.
 - Names use 14 px and fall back to 12 px in tiles. Badges end with a new flex line.
 - Values from before a connection loss get a dark veil, not layered opacity: that would
   need extra draw memory on the device.
 
 ## Input
 
-- `ui_target()` creates everything that can be focused and activated. Touch and keys use
-  the same events: `LV_EVENT_SHORT_CLICKED` and `LV_EVENT_LONG_PRESSED`.
-- Trackball and keyboard call `ui_key()`. The focus moves to the closest target in the
-  wanted direction, so there are no LVGL groups.
+- `ui_target()` creates everything that can be focused and activated, with the
+  events `LV_EVENT_SHORT_CLICKED` and `LV_EVENT_LONG_PRESSED`.
+- Arrow keys call `ui_key()`. The focus moves to the closest target in the
+  wanted direction, so there are no LVGL groups. If it is far away, the page scrolls first
+  (`scroll_page()`), so that texts without a target can be read.
+- Check `ui_push_page()` for NULL: it also fails when memory is low.
 - Keyboard characters go to `ui_character()`: text input first, then shortcuts.
 - Default for a tap: toggle for light, switch, input_boolean, fan and humidifier, details
   for everything else. Locks always ask first.

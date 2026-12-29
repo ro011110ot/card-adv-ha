@@ -36,7 +36,7 @@ restart; for other jobs the result is unknown. Jobs are never repeated after a r
 | --- | --- | --- |
 | Rights | `auth/current_user` | no |
 | Updates | `config/entity_registry/list_for_display`, `subscribe_entities` | no |
-| Actions | `get_services` (large; over 512 KB the actions stay hidden) | no |
+| Actions | `get_services` (large; only the needed names are kept) | no |
 | Repairs | `repairs/list_issues` | no |
 | Errors | `system_log/list` | yes |
 | Apps | `supervisor/api` with `/addons` | yes |
