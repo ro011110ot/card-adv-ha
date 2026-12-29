@@ -27,7 +27,7 @@ static void set_state(ha_entity_t *entity, const cJSON *state)
     }
 }
 
-static void add(ha_entities_t *entities, const cJSON *item)
+static void add(ha_entities_t *entities, cJSON *item)
 {
     ha_entity_t *entity = find(entities, item->string);
     if (!entity) {
@@ -38,10 +38,13 @@ static void add(ha_entities_t *entities, const cJSON *item)
                                 .state = ha_strdup("unknown")};
     }
     set_state(entity, cJSON_GetObjectItemCaseSensitive(item, "s"));
-    const cJSON *attributes = cJSON_GetObjectItemCaseSensitive(item, "a");
+    cJSON *attributes = cJSON_DetachItemFromObjectCaseSensitive(item, "a");
     cJSON_Delete(entity->attributes);
-    entity->attributes = cJSON_IsObject(attributes) ? cJSON_Duplicate(attributes, true)
-                                                    : cJSON_CreateObject();
+    if (!cJSON_IsObject(attributes)) {
+        cJSON_Delete(attributes);
+        attributes = cJSON_CreateObject();
+    }
+    entity->attributes = attributes;
 }
 
 static void change(ha_entities_t *entities, const cJSON *item)
@@ -67,9 +70,9 @@ static void change(ha_entities_t *entities, const cJSON *item)
     }
 }
 
-void ha_entities_apply(ha_entities_t *entities, const cJSON *event)
+void ha_entities_apply(ha_entities_t *entities, cJSON *event)
 {
-    const cJSON *item;
+    cJSON *item;
     cJSON_ArrayForEach(item, cJSON_GetObjectItemCaseSensitive(event, "a")) {
         add(entities, item);
     }

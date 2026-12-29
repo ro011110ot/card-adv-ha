@@ -15,6 +15,8 @@ typedef struct {
     size_t count;
 } ha_translations_t;
 
+/* Whether a text is shown anywhere. */
+bool ha_translations_wants(const char *key);
 /* Replaces the content. resources is the object of the same name in the answer. */
 void ha_translations_set(ha_translations_t *translations, const cJSON *resources);
 void ha_translations_clear(ha_translations_t *translations);

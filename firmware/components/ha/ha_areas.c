@@ -21,6 +21,14 @@ static bool is_useful(const char *id)
     return false;
 }
 
+bool ha_areas_wants(const cJSON *entity)
+{
+    const char *id = text(entity, "ei");
+    /* Skip hidden entities as well as configuration and diagnostic ones. */
+    return id && is_useful(id) && (text(entity, "ai") || text(entity, "di")) && !cJSON_HasObjectItem(entity, "hb") &&
+           !cJSON_HasObjectItem(entity, "ec");
+}
+
 /* The area of the entity itself wins over the area of its device. */
 static const char *area_of(const cJSON *entity, const cJSON *devices)
 {
@@ -53,9 +61,7 @@ bool ha_areas_build(ha_dashboard_t *dashboard, const cJSON *areas, const cJSON *
     const cJSON *entity;
     cJSON_ArrayForEach(entity, cJSON_GetObjectItemCaseSensitive(entities, "entities")) {
         const char *id = text(entity, "ei");
-        /* Skip hidden entities as well as configuration and diagnostic ones. */
-        if (!id || !is_useful(id) || cJSON_HasObjectItem(entity, "hb") ||
-            cJSON_HasObjectItem(entity, "ec")) {
+        if (!ha_areas_wants(entity)) {
             continue;
         }
         const char *area_id = area_of(entity, devices);

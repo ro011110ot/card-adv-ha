@@ -22,7 +22,10 @@ void ha_client_notify(ha_client_t *client, unsigned what);
 void ha_maintenance_answer(ha_client_t *client, int kind, const cJSON *result,
                            const char *problem);
 /* Returns false if the event does not belong to the maintenance. */
-bool ha_maintenance_event(ha_client_t *client, double id, const cJSON *event);
+bool ha_maintenance_event(ha_client_t *client, double id, cJSON *event);
+/* Which parts of the answer to a step are needed. Same meaning as in ha_stream.h. */
+ha_keep_t ha_maintenance_filter(int step, const ha_stream_t *stream, const char *key);
+bool ha_maintenance_wants(int step, const cJSON *object);
 void ha_maintenance_connected(ha_client_t *client);
 void ha_maintenance_disconnected(ha_client_t *client);
 void ha_maintenance_rejected(ha_client_t *client);

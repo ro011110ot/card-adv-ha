@@ -10,8 +10,7 @@ static const char *s_error = "";
 static CURL *s_curl;
 static bool s_want_open;
 static bool s_want_close;
-static char *s_buffer;
-static size_t s_length;
+static bool s_receiving;
 
 static void on_open(void *context)
 {
@@ -57,7 +56,7 @@ static void hang_up(void)
 {
     curl_easy_cleanup(s_curl);
     s_curl = NULL;
-    s_length = 0;
+    s_receiving = false;
     s_want_close = false;
 }
 
@@ -104,13 +103,14 @@ void transport_poll(ha_client_t *client)
         if (!(frame->flags & (CURLWS_TEXT | CURLWS_CONT))) {
             continue;
         }
-        s_buffer = realloc(s_buffer, s_length + received);
-        memcpy(s_buffer + s_length, chunk, received);
-        s_length += received;
+        if (!s_receiving) {
+            ha_client_message_begin(client);
+            s_receiving = true;
+        }
+        ha_client_message_data(client, chunk, received);
         if (frame->bytesleft == 0 && !(frame->flags & CURLWS_CONT)) {
-            size_t length = s_length;
-            s_length = 0;
-            ha_client_received(client, s_buffer, length);
+            s_receiving = false;
+            ha_client_message_end(client);
         }
     }
 }

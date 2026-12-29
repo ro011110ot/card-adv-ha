@@ -6,15 +6,17 @@
 #define PREFIX "component."
 
 /* Only states and presets are shown, the answer contains much more. */
+bool ha_translations_wants(const char *key)
+{
+    return strncmp(key, PREFIX, strlen(PREFIX)) == 0 && strstr(key, ".state.") &&
+           (!strstr(key, ".state_attributes.") || strstr(key, ".preset_mode."));
+}
+
 static const char *useful_key(const cJSON *item)
 {
-    if (!cJSON_IsString(item) || strncmp(item->string, PREFIX, strlen(PREFIX)) != 0) {
-        return NULL;
-    }
-    bool state = strstr(item->string, ".state.") &&
-                 (!strstr(item->string, ".state_attributes.") ||
-                  strstr(item->string, ".preset_mode."));
-    return state ? item->string + strlen(PREFIX) : NULL;
+    return cJSON_IsString(item) && ha_translations_wants(item->string)
+               ? item->string + strlen(PREFIX)
+               : NULL;
 }
 
 static int compare(const void *a, const void *b)
@@ -43,7 +45,6 @@ void ha_translations_set(ha_translations_t *translations, const cJSON *resources
             bytes += strlen(key) + strlen(item->valuestring) + 2;
         }
     }
-    /* On the device cJSON takes its memory from the large external RAM. */
     ha_translation_t *items =
         count ? cJSON_malloc(count * sizeof(*items) + bytes) : NULL;
     if (!items) {

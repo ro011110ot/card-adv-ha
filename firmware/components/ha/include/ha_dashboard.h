@@ -3,7 +3,7 @@
 
 #include "ha_entities.h"
 
-#define HA_MAX_ITEMS_PER_VIEW 200
+#define HA_MAX_ITEMS_PER_VIEW 100
 
 typedef enum {
     HA_ITEM_BADGE,
@@ -71,6 +71,8 @@ bool ha_dashboard_parse(ha_dashboard_t *dashboard, const cJSON *config);
 void ha_dashboard_clear(ha_dashboard_t *dashboard);
 
 /* One view per area. Arguments are the results of the three registry commands. */
+/* Whether an entity of the registry can appear in the area view. */
+bool ha_areas_wants(const cJSON *entity);
 bool ha_areas_build(ha_dashboard_t *dashboard, const cJSON *areas,
                     const cJSON *entities, const cJSON *devices);
 

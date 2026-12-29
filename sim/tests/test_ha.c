@@ -62,7 +62,16 @@ static void tick(uint32_t milliseconds)
 
 static void receive(const char *text)
 {
-    ha_client_received(&s_client, text, strlen(text));
+    /* Pieces of changing size, as they come from the network. */
+    static size_t size;
+    size_t length = strlen(text);
+    ha_client_message_begin(&s_client);
+    for (size_t i = 0; i < length; i += size) {
+        size = size % 7 + 1;
+        ha_client_message_data(&s_client, text + i,
+                               length - i < size ? length - i : size);
+    }
+    ha_client_message_end(&s_client);
 }
 
 /* The last request of a type, or NULL. */
@@ -508,6 +517,115 @@ static void test_visibility(void)
                    "off"));
 }
 
+/* --- Streaming parser --- */
+
+/* Parses text in pieces of the given size and prints what was kept. */
+static char *stream_text(const char *text, size_t piece, const ha_stream_config_t *config)
+{
+    static ha_stream_t stream;
+    static const ha_stream_config_t all = {.max_bytes = 100000};
+    ha_stream_begin(&stream, config ? config : &all);
+    for (size_t i = 0, n = strlen(text); i < n; i += piece) {
+        ha_stream_feed(&stream, text + i, n - i < piece ? n - i : piece);
+    }
+    cJSON *tree = ha_stream_end(&stream);
+    char *printed = tree ? cJSON_PrintUnformatted(tree) : NULL;
+    cJSON_Delete(tree);
+    return printed;
+}
+
+static void test_stream_equals_cjson(void)
+{
+    static const char *const texts[] = {
+        "{}", "[]", " { \"a\" : [ 1 , -2.5e3, true,false ,null,\"x\"] } ",
+        "{\"a\":{\"b\":{\"c\":[[],[{}],[1,[2]]]}},\"d\":\"\"}",
+        "[\"\\u00e4\\n\\\"\\\\\\/ \\ud83d\\ude00\",\"\xc3\xa4\"]", "\"text\"", "[0]"};
+    for (size_t i = 0; i < sizeof(texts) / sizeof(texts[0]); i++) {
+        cJSON *expected_tree = cJSON_Parse(texts[i]);
+        char *expected = cJSON_PrintUnformatted(expected_tree);
+        for (size_t piece = 1; piece < 9; piece++) {
+            char *actual = stream_text(texts[i], piece, NULL);
+            CHECK(actual && strcmp(actual, expected) == 0);
+            free(actual);
+        }
+        free(expected);
+        cJSON_Delete(expected_tree);
+    }
+}
+
+static void test_stream_rejects(void)
+{
+    static const char *const texts[] = {
+        "", "{", "{\"a\"}", "{\"a\":}", "[1,]", "[1 2]", "{\"a\":1]", "]", "[tru]", "[1-2]",
+        "{} x", "[\"\\x\"]", "[\"\\u12g4\"]", "{a:1}", "[,]", "{,}", "[\"a"};
+    for (size_t i = 0; i < sizeof(texts) / sizeof(texts[0]); i++) {
+        CHECK(!stream_text(texts[i], 1, NULL));
+    }
+    char deep[HA_STREAM_DEPTH + 2];
+    memset(deep, '[', sizeof(deep) - 1);
+    deep[sizeof(deep) - 1] = '\0';
+    CHECK(!stream_text(deep, 5, NULL));
+    const ha_stream_config_t small = {.max_bytes = 200};
+    CHECK(!stream_text("[1,2,3,4,5,6]", 3, &small));
+}
+
+static ha_keep_t test_filter(void *context, const ha_stream_t *stream, const char *key)
+{
+    (void)context;
+    CHECK(stream->path[stream->depth - 1]);
+    return key[0] == 'x' ? HA_SKIP : key[0] == 'e' ? HA_KEEP_EMPTY : HA_KEEP;
+}
+
+static bool test_finished(void *context, const ha_stream_t *stream, const cJSON *object)
+{
+    (void)context;
+    CHECK(cJSON_IsArray(stream->path[stream->depth - 1]));
+    return !cJSON_HasObjectItem(object, "drop");
+}
+
+static void test_stream_filter(void)
+{
+    const ha_stream_config_t config = {.filter = test_filter, .finished = test_finished,
+                                       .max_bytes = 1200};
+    char *text = stream_text("{\"x1\":{\"a\":[1,{\"b\":\"]}\"}]},\"e\":{\"a\":1},\"x\":3,"
+                             "\"a\":[{\"drop\":1},{\"a\":2,\"x\":\"\\\"\"}]}",
+                             4, &config);
+    CHECK(strcmp(text, "{\"e\":{},\"a\":[{\"a\":2}]}") == 0);
+    free(text);
+    /* What is left out does not count, however long it is. */
+    size_t size = 200000;
+    char *large = malloc(size);
+    strcpy(large, "{\"a\":[");
+    while (strlen(large) < 5000) {
+        strcat(large, "{\"drop\":1,\"a\":\"text\"},");
+    }
+    size_t length = strlen(large);
+    strcpy(large + length, "{}],\"x\":\"");
+    length = strlen(large);
+    memset(large + length, 'y', size - length);
+    strcpy(large + size - 3, "\"}");
+    text = stream_text(large, 1000, &config);
+    CHECK(text && strcmp(text, "{\"a\":[{}]}") == 0);
+    free(text);
+    free(large);
+}
+
+static void test_stream_long_text(void)
+{
+    char text[2 * HA_STREAM_TEXT];
+    /* An odd start puts the limit into the middle of a character. */
+    strcpy(text, "[\"");
+    for (size_t i = 2; i < sizeof(text) - 5; i += 2) {
+        memcpy(text + i, "\xc3\xa4", 3);
+    }
+    strcat(text, "\"]");
+    char *printed = stream_text(text, 7, NULL);
+    size_t length = strlen(printed);
+    CHECK(length > HA_STREAM_TEXT - 8 && length < HA_STREAM_TEXT + 4);
+    CHECK((unsigned char)printed[length - 3] == 0xA4); /* A complete character. */
+    free(printed);
+}
+
 /* --- Maintenance --- */
 
 #define SERVICES                                                                    \
@@ -642,6 +760,10 @@ static void test_maintenance_arguments(void)
 
 int main(void)
 {
+    test_stream_equals_cjson();
+    test_stream_rejects();
+    test_stream_filter();
+    test_stream_long_text();
     test_maintenance_restart();
     test_maintenance_failures();
     test_maintenance_arguments();

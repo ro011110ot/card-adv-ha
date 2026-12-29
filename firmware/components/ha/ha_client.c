@@ -124,6 +124,48 @@ static void drop_registries(ha_client_t *client)
     client->areas = client->registry = client->devices = NULL;
 }
 
+/* Loads the texts for the domains in the view. Those of all domains would take too much
+ * memory. */
+static void load_texts(ha_client_t *client)
+{
+    static const char *const domains[] = {
+        "alarm_control_panel", "automation",    "binary_sensor", "button",
+        "calendar",            "climate",       "cover",         "device_tracker",
+        "fan",                 "humidifier",    "input_boolean", "lawn_mower",
+        "light",               "lock",          "media_player",  "person",
+        "remote",              "schedule",      "script",        "siren",
+        "sun",                 "switch",        "timer",         "update",
+        "vacuum",              "valve",         "water_heater",  "weather"};
+    const ha_view_t *view = ha_client_view(client);
+    if (!view || !client->text_language[0] || client->state != HA_ONLINE) {
+        return;
+    }
+    uint32_t wanted = 0;
+    cJSON *ids = ha_view_entity_ids(view);
+    cJSON *list = cJSON_CreateArray();
+    const cJSON *id;
+    cJSON_ArrayForEach(id, ids) {
+        for (size_t i = 0; i < sizeof(domains) / sizeof(domains[0]); i++) {
+            if (!(wanted & 1u << i) && ha_id_has_domain(id->valuestring, domains[i])) {
+                wanted |= 1u << i;
+                cJSON_AddItemToArray(list, cJSON_CreateString(domains[i]));
+            }
+        }
+    }
+    cJSON_Delete(ids);
+    if (!(wanted & ~client->texts_loaded)) {
+        cJSON_Delete(list);
+        return;
+    }
+    cancel(client, REQUEST_TRANSLATIONS);
+    client->texts_wanted = wanted;
+    cJSON *message = cJSON_CreateObject();
+    cJSON_AddStringToObject(message, "language", client->text_language);
+    cJSON_AddStringToObject(message, "category", "entity_component");
+    cJSON_AddItemToObject(message, "integration", list);
+    request(client, REQUEST_TRANSLATIONS, "frontend/get_translations", message);
+}
+
 static void subscribe(ha_client_t *client)
 {
     if (client->state != HA_ONLINE) {
@@ -149,6 +191,7 @@ static void subscribe(ha_client_t *client)
     client->snapshot_pending = true;
     client->subscription =
         request(client, REQUEST_SUBSCRIBE, "subscribe_entities", message);
+    load_texts(client);
 }
 
 static void load_dashboard(ha_client_t *client)
@@ -216,14 +259,15 @@ static void on_config_error(ha_client_t *client, const char *code)
     }
 }
 
-static void on_registry(ha_client_t *client, int kind, const cJSON *result)
+/* Takes ownership of result, which is NULL after an error. */
+static void on_registry(ha_client_t *client, int kind, cJSON *result)
 {
     cJSON **slot = kind == REQUEST_AREAS      ? &client->areas
                    : kind == REQUEST_REGISTRY ? &client->registry
                                               : &client->devices;
     cJSON_Delete(*slot);
     /* After an error continue with an empty result. */
-    *slot = result ? cJSON_Duplicate(result, true) : cJSON_CreateArray();
+    *slot = result ? result : cJSON_CreateArray();
     if (!client->areas || !client->registry || !client->devices) {
         return;
     }
@@ -266,39 +310,41 @@ static void on_dashboards(ha_client_t *client, const cJSON *result)
     changed(client, HA_CHANGED_DASHBOARD_LIST);
 }
 
-static void on_history(ha_client_t *client, size_t slot, const cJSON *result)
+/* Adds one value of the statistics. Called while the answer arrives, because all values
+ * together would not fit into memory. */
+static void add_history_value(ha_history_t *history, const char *id, const cJSON *item)
 {
-    ha_history_t *history = client->histories[slot];
-    if (!history) {
+    const cJSON *start = cJSON_GetObjectItemCaseSensitive(item, "start");
+    const cJSON *mean = cJSON_GetObjectItemCaseSensitive(item, "mean");
+    if (!history || !id || !cJSON_IsNumber(start) || !cJSON_IsNumber(mean)) {
         return;
     }
-    history->loading = false;
-    history->done = true;
+    double position = (start->valuedouble / 1000 - (double)history->start_s) *
+                      (double)history->points / (double)history->length_s;
+    if (position < 0 || position >= (double)history->points) {
+        return;
+    }
+    size_t i = (size_t)position;
     for (size_t line = 0; line < history->lines; line++) {
-        int counts[HA_HISTORY_POINTS] = {0};
-        float *values = history->values[line];
-        const cJSON *item;
-        /* Sensors without statistics are missing in the result. */
-        cJSON_ArrayForEach(item,
-                           cJSON_GetObjectItemCaseSensitive(result, history->ids[line])) {
-            const cJSON *start = cJSON_GetObjectItemCaseSensitive(item, "start");
-            const cJSON *mean = cJSON_GetObjectItemCaseSensitive(item, "mean");
-            if (!cJSON_IsNumber(start) || !cJSON_IsNumber(mean)) {
-                continue;
-            }
-            double position = (start->valuedouble / 1000 - (double)history->start_s) *
-                              (double)history->points / (double)history->length_s;
-            if (position < 0 || position >= (double)history->points) {
-                continue;
-            }
-            size_t i = (size_t)position;
-            float value = (float)mean->valuedouble;
-            values[i] = counts[i] ? values[i] + (value - values[i]) / (float)(counts[i] + 1)
-                                  : value;
-            counts[i]++;
+        if (strcmp(history->ids[line], id) == 0) {
+            float *value = &history->values[line][i];
+            uint16_t *count = &history->counts[line][i];
+            float mean_value = (float)mean->valuedouble;
+            *value = *count ? *value + (mean_value - *value) / (float)(*count + 1)
+                            : mean_value;
+            (*count)++;
         }
     }
-    changed(client, HA_CHANGED_HISTORY);
+}
+
+/* Sensors without statistics are missing in the answer. */
+static void on_history(ha_client_t *client, size_t slot)
+{
+    if (client->histories[slot]) {
+        client->histories[slot]->loading = false;
+        client->histories[slot]->done = true;
+        changed(client, HA_CHANGED_HISTORY);
+    }
 }
 
 static void set_language(ha_client_t *client, const char *language)
@@ -330,7 +376,7 @@ static const char *problem_text(const cJSON *error)
                     : "Action failed";
 }
 
-static void on_result(ha_client_t *client, const cJSON *message)
+static void on_result(ha_client_t *client, cJSON *message)
 {
     const cJSON *id = cJSON_GetObjectItemCaseSensitive(message, "id");
     int kind = 0;
@@ -362,7 +408,9 @@ static void on_result(ha_client_t *client, const cJSON *message)
     case REQUEST_AREAS:
     case REQUEST_REGISTRY:
     case REQUEST_DEVICES:
-        on_registry(client, kind, ok ? result : NULL);
+        on_registry(client, kind,
+                    ok ? cJSON_DetachItemFromObjectCaseSensitive(message, "result")
+                       : NULL);
         break;
     case REQUEST_USER_LANGUAGE:
         on_user_language(client, ok ? result : NULL);
@@ -376,11 +424,12 @@ static void on_result(ha_client_t *client, const cJSON *message)
         if (ok) {
             ha_translations_set(&client->translations,
                                 cJSON_GetObjectItemCaseSensitive(result, "resources"));
+            client->texts_loaded = client->texts_wanted;
             changed(client, HA_CHANGED_TRANSLATIONS);
         }
         break;
     case REQUEST_HISTORY:
-        on_history(client, slot, ok ? result : NULL);
+        on_history(client, slot);
         break;
     case REQUEST_SUBSCRIBE:
         if (!ok) {
@@ -403,7 +452,7 @@ static void on_result(ha_client_t *client, const cJSON *message)
     }
 }
 
-static void on_event(ha_client_t *client, const cJSON *message)
+static void on_event(ha_client_t *client, cJSON *message)
 {
     const cJSON *id = cJSON_GetObjectItemCaseSensitive(message, "id");
     if (cJSON_IsNumber(id) &&
@@ -448,7 +497,7 @@ static void on_auth_ok(ha_client_t *client, const cJSON *message)
     ha_maintenance_connected(client);
 }
 
-static void handle(ha_client_t *client, const cJSON *message)
+static void handle(ha_client_t *client, cJSON *message)
 {
     const char *type = text(message, "type");
     if (!type) {
@@ -497,6 +546,7 @@ void ha_client_free(ha_client_t *client)
         ha_client_drop_history(client, i);
     }
     ha_maintenance_free(client);
+    cJSON_Delete(client->stream.root);
     *client = (ha_client_t){0};
 }
 
@@ -547,22 +597,145 @@ void ha_client_closed(ha_client_t *client)
     unlock(client);
 }
 
-void ha_client_received(ha_client_t *client, const char *data, size_t length)
+/* --- Receiving --- */
+
+/* Which members of the states are not used. They can be long. */
+static bool is_unused_attribute(const char *key)
 {
-    cJSON *message =
-        length <= HA_MAX_MESSAGE_BYTES ? cJSON_ParseWithLength(data, length) : NULL;
-    if (!message) {
-        ha_client_dropped_message(client);
-        return;
-    }
-    lock(client);
-    client->received_ms = client->now_ms;
-    handle(client, message);
-    unlock(client);
-    cJSON_Delete(message);
+    static const char *const unused[] = {
+        "attribution",       "auto_update",     "display_precision",
+        "effect",            "effect_list",     "editable",
+        "entity_picture",    "entity_picture_local", "event_types",
+        "forecast",          "id",              "in_progress",
+        "last_triggered",    "release_summary", "release_url",
+        "restored",          "skipped_version", "sound_mode_list",
+        "user_id",           "media_image_url", "media_content_id",
+        "device_trackers",   "rgbw_color",      "rgbww_color",
+        "xy_color",          "next_event"};
+    return HA_IS_ONE_OF(key, unused);
 }
 
-void ha_client_dropped_message(ha_client_t *client)
+/* path: message, event, "a" or "c", entity, for "c" also "+" or "-", then attributes. */
+static ha_keep_t filter_event(const ha_stream_t *stream, const char *key)
+{
+    if (stream->depth < 4) {
+        return HA_KEEP;
+    }
+    const char *part = stream->path[2]->string;
+    size_t state = part && strcmp(part, "a") == 0 ? 4 : 5;
+    if (stream->depth == state) {
+        return strcmp(key, "s") == 0 || strcmp(key, "a") == 0 ? HA_KEEP : HA_SKIP;
+    }
+    return stream->depth == state + 1 && is_unused_attribute(key) ? HA_SKIP : HA_KEEP;
+}
+
+static ha_keep_t filter_result(const ha_client_t *client, const char *key)
+{
+    static const char *const dashboards[] = {"url_path", "title"};
+    static const char *const areas[] = {"area_id", "name"};
+    static const char *const devices[] = {"id", "area_id"};
+    static const char *const registry[] = {"ei", "ai", "di", "hb", "ec"};
+    static const char *const history[] = {"start", "mean"};
+    static const char *const system[] = {"language", "state"};
+    static const char *const styles[] = {"card_mod", "style", "styles", "theme"};
+    const ha_stream_t *stream = &client->stream;
+    size_t depth = stream->depth;
+    bool keep = true;
+    switch (client->stream_kind) {
+    case REQUEST_CONFIG:
+        keep = !HA_IS_ONE_OF(key, styles);
+        break;
+    case REQUEST_DASHBOARDS:
+        keep = HA_IS_ONE_OF(key, dashboards);
+        break;
+    case REQUEST_AREAS:
+        keep = HA_IS_ONE_OF(key, areas);
+        break;
+    case REQUEST_DEVICES:
+        keep = HA_IS_ONE_OF(key, devices);
+        break;
+    case REQUEST_REGISTRY:
+        keep = depth == 2 ? strcmp(key, "entities") == 0 : HA_IS_ONE_OF(key, registry);
+        break;
+    case REQUEST_HISTORY:
+        keep = depth == 2 || HA_IS_ONE_OF(key, history);
+        break;
+    case REQUEST_SYSTEM_LANGUAGE:
+    case REQUEST_STARTED:
+        keep = HA_IS_ONE_OF(key, system);
+        break;
+    case REQUEST_TRANSLATIONS:
+        keep = depth == 2 ? strcmp(key, "resources") == 0 : ha_translations_wants(key);
+        break;
+    case REQUEST_MAINTENANCE:
+        return ha_maintenance_filter(client->stream_step, stream, key);
+    default:
+        break;
+    }
+    return keep ? HA_KEEP : HA_SKIP;
+}
+
+/* Finds out which request is answered. The ID comes before the result. */
+static ha_keep_t start_result(ha_client_t *client)
+{
+    const cJSON *id = cJSON_GetObjectItemCaseSensitive(client->stream.path[0], "id");
+    client->stream_kind = 0;
+    lock(client);
+    for (size_t i = 0; cJSON_IsNumber(id) && i < HA_MAX_PENDING; i++) {
+        if (client->pending[i].id != 0 && client->pending[i].id == id->valuedouble) {
+            client->stream_kind = client->pending[i].kind;
+            client->stream_slot = client->pending[i].slot;
+        }
+    }
+    client->stream_step = client->maintenance ? (int)client->maintenance->step : 0;
+    unlock(client);
+    /* Nobody waits for it, or only for the success. */
+    bool wanted = client->stream_kind != 0 && client->stream_kind != REQUEST_CALL &&
+                  client->stream_kind != REQUEST_JOB;
+    return wanted ? HA_KEEP : HA_SKIP;
+}
+
+static ha_keep_t filter(void *context, const ha_stream_t *stream, const char *key)
+{
+    ha_client_t *client = context;
+    if (stream->depth == 1) {
+        return strcmp(key, "result") == 0 ? start_result(client) : HA_KEEP;
+    }
+    const char *part = stream->path[1]->string;
+    if (!part) {
+        return HA_SKIP;
+    }
+    return strcmp(part, "event") == 0    ? filter_event(stream, key)
+           : strcmp(part, "result") == 0 ? filter_result(client, key)
+                                         : HA_KEEP;
+}
+
+static bool finished(void *context, const ha_stream_t *stream, const cJSON *object)
+{
+    ha_client_t *client = context;
+    if (stream->depth < 2 || !stream->path[1]->string ||
+        strcmp(stream->path[1]->string, "result") != 0) {
+        return true;
+    }
+    switch (client->stream_kind) {
+    case REQUEST_REGISTRY:
+        return stream->depth != 3 || ha_areas_wants(object);
+    case REQUEST_DEVICES:
+        return text(object, "area_id") != NULL;
+    case REQUEST_HISTORY:
+        lock(client);
+        add_history_value(client->histories[client->stream_slot],
+                          stream->path[stream->depth - 1]->string, object);
+        unlock(client);
+        return false;
+    case REQUEST_MAINTENANCE:
+        return ha_maintenance_wants(client->stream_step, object);
+    default:
+        return true;
+    }
+}
+
+static void dropped_message(ha_client_t *client)
 {
     lock(client);
     client->received_ms = client->now_ms;
@@ -575,6 +748,37 @@ void ha_client_dropped_message(ha_client_t *client)
         show_message(client, "A message was too large and was skipped");
     }
     unlock(client);
+}
+
+void ha_client_message_begin(ha_client_t *client)
+{
+    const ha_stream_config_t config = {.filter = filter, .finished = finished,
+                                       .context = client,
+                                       .max_bytes = HA_MAX_TREE_BYTES};
+    client->stream_kind = 0;
+    ha_stream_begin(&client->stream, &config);
+}
+
+void ha_client_message_data(ha_client_t *client, const char *data, size_t length)
+{
+    ha_stream_feed(&client->stream, data, length);
+}
+
+void ha_client_message_end(ha_client_t *client)
+{
+    cJSON *message = ha_stream_end(&client->stream);
+    if (!message) {
+        dropped_message(client);
+        return;
+    }
+    lock(client);
+    client->received_ms = client->now_ms;
+    if (client->stream.peak_bytes > client->largest_tree) {
+        client->largest_tree = client->stream.peak_bytes;
+    }
+    handle(client, message);
+    unlock(client);
+    cJSON_Delete(message);
 }
 
 static void hang_up(ha_client_t *client)
@@ -745,7 +949,6 @@ void ha_client_load_history(ha_client_t *client, size_t slot, char *const *ids,
                             size_t count, unsigned hours, int64_t now_s)
 {
     ha_client_drop_history(client, slot);
-    /* On the device cJSON takes its memory from the large external RAM. */
     ha_history_t *history = cJSON_malloc(sizeof(*history));
     if (!history) {
         return;
@@ -791,23 +994,9 @@ void ha_client_load_history(ha_client_t *client, size_t slot, char *const *ids,
 
 void ha_client_load_translations(ha_client_t *client, const char *language)
 {
-    /* All domains together would be several megabytes. */
-    static const char *const domains[] = {
-        "alarm_control_panel", "automation",    "binary_sensor", "button",
-        "calendar",            "climate",       "cover",         "device_tracker",
-        "fan",                 "humidifier",    "input_boolean", "lawn_mower",
-        "light",               "lock",          "media_player",  "person",
-        "remote",              "schedule",      "script",        "siren",
-        "sun",                 "switch",        "timer",         "update",
-        "vacuum",              "valve",         "water_heater",  "weather"};
-    cancel(client, REQUEST_TRANSLATIONS);
-    cJSON *message = cJSON_CreateObject();
-    cJSON_AddStringToObject(message, "language", language);
-    cJSON_AddStringToObject(message, "category", "entity_component");
-    cJSON_AddItemToObject(
-        message, "integration",
-        cJSON_CreateStringArray(domains, sizeof(domains) / sizeof(domains[0])));
-    request(client, REQUEST_TRANSLATIONS, "frontend/get_translations", message);
+    snprintf(client->text_language, sizeof(client->text_language), "%s", language);
+    client->texts_loaded = 0;
+    load_texts(client);
 }
 
 bool ha_can_toggle(const char *id)

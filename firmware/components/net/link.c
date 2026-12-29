@@ -5,7 +5,6 @@
 #include <string.h>
 
 #include "esp_crt_bundle.h"
-#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_tls_errors.h"
 #include "esp_websocket_client.h"
@@ -17,7 +16,7 @@
 #define SEND_QUEUE_LENGTH 16
 #define SEND_TIMEOUT_MS 5000
 #define NETWORK_TIMEOUT_MS 10000
-#define RECEIVE_CHUNK_BYTES 4096
+#define RECEIVE_CHUNK_BYTES 2048
 #define TASK_STACK_BYTES 8192
 #define OPCODE_CONTINUATION 0x0
 #define OPCODE_TEXT 0x1
@@ -36,13 +35,6 @@ static esp_websocket_client_handle_t s_socket;
 static QueueHandle_t s_outgoing;
 static atomic_bool s_want_open, s_want_close;
 static const char *_Atomic s_error = "";
-
-/* Message that is being received. Only used by the WebSocket task. */
-static struct {
-    char *data;
-    size_t length;
-    bool dropped;
-} s_incoming;
 
 static void on_open(void *context)
 {
@@ -83,9 +75,7 @@ void link_init(ha_client_config_t *config, void (*wake)(void))
 {
     s_wake = wake;
     s_outgoing = xQueueCreate(SEND_QUEUE_LENGTH, sizeof(outgoing_t));
-    s_incoming.data = heap_caps_malloc(HA_MAX_MESSAGE_BYTES, MALLOC_CAP_SPIRAM);
-    if (!s_outgoing || !s_incoming.data) {
-        ESP_LOGE(TAG, "not enough memory, is PSRAM working?");
+    if (!s_outgoing) {
         abort();
     }
     config->open = on_open;
@@ -111,26 +101,12 @@ static void on_data(ha_client_t *client, const esp_websocket_event_data_t *event
         return;
     }
     if (event->op_code == OPCODE_TEXT && event->payload_offset == 0) {
-        s_incoming.length = 0;
-        s_incoming.dropped = false;
+        ha_client_message_begin(client);
     }
-    size_t size = (size_t)event->data_len;
-    if (s_incoming.length + size > HA_MAX_MESSAGE_BYTES) {
-        s_incoming.dropped = true;
-    } else {
-        memcpy(s_incoming.data + s_incoming.length, event->data_ptr, size);
-        s_incoming.length += size;
+    ha_client_message_data(client, event->data_ptr, (size_t)event->data_len);
+    if (event->payload_offset + event->data_len >= event->payload_len && event->fin) {
+        ha_client_message_end(client);
     }
-    bool frame_done = event->payload_offset + event->data_len >= event->payload_len;
-    if (!frame_done || !event->fin) {
-        return;
-    }
-    if (s_incoming.dropped) {
-        ha_client_dropped_message(client);
-    } else if (s_incoming.length > 0) {
-        ha_client_received(client, s_incoming.data, s_incoming.length);
-    }
-    s_incoming.length = 0;
 }
 
 static const char *describe(const esp_websocket_error_codes_t *error)

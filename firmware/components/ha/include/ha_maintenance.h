@@ -7,8 +7,8 @@
 
 #include "ha_entities.h"
 
-#define HA_MAX_APPS 40
-#define HA_MAX_NOTES 10
+#define HA_MAX_APPS 24
+#define HA_MAX_NOTES 6
 
 typedef struct ha_client ha_client_t;
 
@@ -53,7 +53,7 @@ typedef struct {
 
 typedef struct {
     char source[56];
-    char text[200];
+    char text[160];
 } ha_note_t;
 
 typedef struct {

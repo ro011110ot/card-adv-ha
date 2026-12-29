@@ -19,7 +19,8 @@ typedef struct {
 } ha_entities_t;
 
 /* Applies one compressed subscribe_entities event ("a", "c", "r"). */
-void ha_entities_apply(ha_entities_t *entities, const cJSON *event);
+/* Moves the attributes out of event. */
+void ha_entities_apply(ha_entities_t *entities, cJSON *event);
 void ha_entities_clear(ha_entities_t *entities);
 
 const ha_entity_t *ha_entities_find(const ha_entities_t *entities, const char *id);

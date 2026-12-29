@@ -394,6 +394,50 @@ static void on_job(ha_client_t *client, bool ok, const char *problem)
 
 /* --- Called by the client --- */
 
+ha_keep_t ha_maintenance_filter(int step, const ha_stream_t *stream, const char *key)
+{
+    static const char *const repairs[] = {"ignored", "issue_domain", "domain",
+                                          "translation_key", "issue_id"};
+    static const char *const errors[] = {"name", "level", "message"};
+    static const char *const apps[] = {"slug", "name", "state"};
+    size_t depth = stream->depth;
+    switch (step) {
+    case HA_LOAD_USER:
+        return strcmp(key, "is_admin") == 0 ? HA_KEEP : HA_SKIP;
+    case HA_LOAD_REGISTRY:
+        return depth < 4 || strcmp(key, "ei") == 0 ? HA_KEEP : HA_SKIP;
+    case HA_LOAD_SERVICES:
+        for (int i = 0; i < HA_JOB_COUNT; i++) {
+            if (depth == 2 && strcmp(key, s_jobs[i].domain) == 0) {
+                return HA_KEEP;
+            }
+            if (depth == 3 && (strcmp(key, s_jobs[i].service) == 0 ||
+                               strcmp(key, "addon_restart") == 0)) {
+                return HA_KEEP_EMPTY;
+            }
+        }
+        return HA_SKIP;
+    case HA_LOAD_REPAIRS:
+        return depth < 4 || HA_IS_ONE_OF(key, repairs) ? HA_KEEP : HA_SKIP;
+    case HA_LOAD_ERRORS:
+        return depth > 3 || HA_IS_ONE_OF(key, errors) ? HA_KEEP : HA_SKIP;
+    case HA_LOAD_APPS:
+        return depth < 4 || HA_IS_ONE_OF(key, apps) ? HA_KEEP : HA_SKIP;
+    default:
+        return HA_KEEP;
+    }
+}
+
+bool ha_maintenance_wants(int step, const cJSON *object)
+{
+    const char *level = text(object, "level");
+    if (step == HA_LOAD_REGISTRY) {
+        return ha_id_has_domain(text(object, "ei"), "update");
+    }
+    return step != HA_LOAD_ERRORS ||
+           (level && (strcmp(level, "ERROR") == 0 || strcmp(level, "CRITICAL") == 0));
+}
+
 void ha_maintenance_answer(ha_client_t *client, int kind, const cJSON *result,
                            const char *problem)
 {
@@ -414,7 +458,7 @@ void ha_maintenance_answer(ha_client_t *client, int kind, const cJSON *result,
     }
 }
 
-bool ha_maintenance_event(ha_client_t *client, double id, const cJSON *event)
+bool ha_maintenance_event(ha_client_t *client, double id, cJSON *event)
 {
     ha_maintenance_t *m = client->maintenance;
     if (!m || !m->subscription || id != m->subscription) {

@@ -1,8 +1,8 @@
 /* Home Assistant WebSocket client. Portable: the transport is provided by the caller.
  *
  * Threads: everything the client owns is protected by the UI lock (config.lock). The
- * network side calls the "transport events" WITHOUT the lock; large messages are parsed
- * before the lock is taken. The user interface calls all other functions WITH the lock,
+ * network side calls the "transport events" WITHOUT the lock and from one task; messages
+ * are parsed before the lock is taken. The user interface calls all other functions WITH the lock,
  * which is always the case inside LVGL callbacks. */
 #pragma once
 
@@ -10,10 +10,12 @@
 
 #include "ha_dashboard.h"
 #include "ha_maintenance.h"
+#include "ha_stream.h"
 #include "ha_translations.h"
 
-/* Larger messages must be dropped by the transport. */
-#define HA_MAX_MESSAGE_BYTES (512 * 1024)
+/* Memory for the parts of one message that are kept. Everything else is left out while
+ * the message arrives, so messages may be much larger. */
+#define HA_MAX_TREE_BYTES (56 * 1024)
 
 typedef enum {
     HA_OFFLINE, /* Waiting for the next attempt. */
@@ -55,8 +57,8 @@ typedef struct {
 
 #define HA_MAX_PENDING 16
 #define HA_HISTORY_LINES 4
-#define HA_HISTORY_POINTS 96
-#define HA_MAX_HISTORIES 10
+#define HA_HISTORY_POINTS 60
+#define HA_MAX_HISTORIES 6
 
 /* Average values of some sensors, oldest first. NAN where nothing is known. */
 typedef struct {
@@ -67,6 +69,7 @@ typedef struct {
     int64_t length_s; /* Time from the first point until now. */
     char *ids[HA_HISTORY_LINES];
     float values[HA_HISTORY_LINES][HA_HISTORY_POINTS];
+    uint16_t counts[HA_HISTORY_LINES][HA_HISTORY_POINTS]; /* Internal. */
 } ha_history_t;
 
 typedef struct {
@@ -109,6 +112,12 @@ struct ha_client {
     uint32_t pinged_ms;
     uint32_t reload_ms; /* 0: no reload planned. */
     ha_pending_t pending[HA_MAX_PENDING];
+    ha_stream_t stream; /* Only used by the network side. */
+    char text_language[16]; /* Internal, like the masks of the domains with texts. */
+    uint32_t texts_wanted, texts_loaded;
+    size_t largest_tree; /* For the memory log. */
+    int stream_kind, stream_step;
+    size_t stream_slot;
     cJSON *areas, *registry, *devices;
 };
 
@@ -119,8 +128,10 @@ void ha_client_free(ha_client_t *client);
 /* Transport events, call without the lock. */
 void ha_client_opened(ha_client_t *client);
 void ha_client_closed(ha_client_t *client);
-void ha_client_received(ha_client_t *client, const char *text, size_t length);
-void ha_client_dropped_message(ha_client_t *client);
+/* A text message in pieces of any size. */
+void ha_client_message_begin(ha_client_t *client);
+void ha_client_message_data(ha_client_t *client, const char *text, size_t length);
+void ha_client_message_end(ha_client_t *client);
 /* Call at least once per second with a millisecond clock that may wrap. */
 void ha_client_tick(ha_client_t *client, uint32_t now_ms);
 
