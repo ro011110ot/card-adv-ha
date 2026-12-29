@@ -219,7 +219,7 @@
   "Restart Home Assistant?\n\nThe configuration is checked first. Then dashboards and automations do not work for a few minutes.": "Home Assistant neu starten?\n\nZuerst wird die Konfiguration geprüft. Danach sind Dashboards und Automationen einige Minuten außer Betrieb.",
   "Create a backup now?\n\nIt uses the settings of the automatic backups and can take several minutes.": "Jetzt ein Backup anlegen?\n\nEs nutzt die Einstellungen der automatischen Backups und kann mehrere Minuten dauern.",
   "Restart the host?\n\nThe configuration is checked first. Then Home Assistant and all apps are off for several minutes.": "Host neu starten?\n\nZuerst wird die Konfiguration geprüft. Danach sind Home Assistant und alle Apps mehrere Minuten aus.",
-  "Shut down the host?\n\nHome Assistant and all apps stop. The Cardputer CANNOT turn the virtual machine or the computer on again, you have to do that at the host.": "Host herunterfahren?\n\nHome Assistant und alle Apps stoppen. Das Cardputer kann die virtuelle Maschine oder den Rechner NICHT wieder einschalten, das geht nur direkt am Host.",
+  "Shut down the host?\n\nHome Assistant and all apps stop. The Cardputer CANNOT turn the virtual machine or the computer on again, you have to do that at the host.": "Host herunterfahren?\n\nHome Assistant und alle Apps stoppen. Der Cardputer kann die virtuelle Maschine oder den Rechner NICHT wieder einschalten, das geht nur direkt am Host.",
   "Install %s %s?": "%s %s installieren?",
   "A backup is made first.": "Vorher wird ein Backup angelegt.",
   "No backup is made.": "Es wird kein Backup angelegt.",
