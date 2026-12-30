@@ -207,6 +207,25 @@ static void move_focus(ui_key_t direction)
     }
 }
 
+/* On the view the first entry is the menu in the status bar. */
+static void go_to_top(void)
+{
+    lv_obj_t *page = s_pages[s_top].root;
+    int32_t scrolled = lv_obj_get_scroll_top(page);
+    lv_obj_scroll_to_y(page, 0, LV_ANIM_OFF);
+    int32_t y = s_top == 0 ? -1 : BAR_HEIGHT - 1;
+    lv_area_t from = {0, y, 0, y};
+    lv_obj_t *first = find_target(UI_KEY_DOWN, &from);
+    if (scrolled <= 0 && (!first || first == s_pages[s_top].focus)) {
+        ui_pop_page();
+        return;
+    }
+    if (first) {
+        ui_set_focus(first);
+        lv_obj_scroll_to_y(page, 0, LV_ANIM_OFF); /* Show the text above it too. */
+    }
+}
+
 /* --- Pages --- */
 
 static lv_obj_t *add_page_root(void)
@@ -741,6 +760,9 @@ void ui_key(ui_key_t key)
     case UI_KEY_BACK:
         ui_pop_page();
         break;
+    case UI_KEY_TOP:
+        go_to_top();
+        break;
     case UI_KEY_MENU:
         open_menu();
         break;
@@ -761,7 +783,7 @@ void ui_character(char character)
     } keys[] = {
         {'\r', UI_KEY_ENTER}, {'\n', UI_KEY_ENTER},     {'\b', UI_KEY_BACK},
         {'m', UI_KEY_MENU},   {'n', UI_KEY_NEXT_VIEW}, {'p', UI_KEY_PREVIOUS_VIEW},
-        {'h', UI_KEY_HOLD},   {'\t', UI_KEY_MENU},    {'`', UI_KEY_BACK},
+        {'h', UI_KEY_HOLD},   {'\t', UI_KEY_MENU},    {'`', UI_KEY_TOP},
         {';', UI_KEY_UP},     {'.', UI_KEY_DOWN},     {',', UI_KEY_LEFT},
         {'/', UI_KEY_RIGHT},
     };

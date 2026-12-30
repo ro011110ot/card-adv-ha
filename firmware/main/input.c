@@ -29,7 +29,7 @@ static bool activity(void)
     return true;
 }
 
-/* With Fn the arrows and Esc also work while a text is typed. */
+/* With Fn the arrows also work while a text is typed, and Esc leaves the page. */
 static void send(const board_key_t *key)
 {
     static const struct {

@@ -199,6 +199,61 @@ def test_details_and_menu() -> None:
     )
 
 
+def test_escape_goes_to_the_top_and_then_back() -> None:
+    simulate(
+        MockHomeAssistant(),
+        "dashboard-system",
+        "see 23.4 %",
+        *["key down"] * 6,
+        "type `",
+        "shot top.ppm",
+        "key enter",  # The first entry is the menu.
+        "see Karte",
+        *["key down"] * 6,
+        "type `",
+        "see Karte",
+        "shot menu_top.ppm",
+        "type `",
+        "gone Karte",
+        "type `",  # Nothing to close.
+        "key enter",
+        "see Karte",
+    )
+
+
+def test_changing_views_and_pages_returns_all_memory() -> None:
+    cycle = [
+        "key next",
+        "wait 300",
+        "key previous",
+        "wait 300",
+        "key menu",
+        "see Settings",
+        "key back",
+        "gone Settings",
+        "key down",
+        "key hold",
+        "wait 300",
+        "key back",
+        "wait 200",
+    ]
+    output = simulate(
+        MockHomeAssistant(),
+        "dashboard-rooms",
+        "see Deckenlicht",
+        *cycle * 2,
+        "memory",
+        *cycle * 8,
+        "memory",
+    )
+    before, after = (
+        int(line.split()[1])
+        for line in output.splitlines()
+        if line.startswith("allocated ")
+    )
+    assert after - before < 2_000
+
+
 def test_live_update_and_visibility() -> None:
     mock = MockHomeAssistant()
 

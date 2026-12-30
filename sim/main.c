@@ -4,6 +4,7 @@
  * card_adv_sim URL|setup [DASHBOARD] -- COMMAND.. runs commands without a window:
  *   wait MS | key NAME | type TEXT
  *   submit FILE (settings from the setup web page) | offer (changed file on the card)
+ *   memory (prints the allocated bytes)
  *   see TEXT | gone TEXT (wait up to 5 s) | shot FILE.ppm
  *
  * URL is the base address, for example http://127.0.0.1:8123. "setup" starts without
@@ -11,6 +12,7 @@
  * PIN of the maintenance area from SIM_PIN. Use the mock server, not a real instance. */
 #include <stdio.h>
 #include <stdlib.h>
+#include <sanitizer/allocator_interface.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
@@ -121,7 +123,8 @@ static bool save(const char *path)
 static bool press_key(const char *name)
 {
     static const char *const names[] = {"up",   "down", "left", "right",    "enter",
-                                        "hold", "back", "menu", "next", "previous"};
+                                        "hold", "back", "menu", "next", "previous",
+                                        "top"};
     for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
         if (strcmp(names[i], name) == 0) {
             ui_key((ui_key_t)i);
@@ -147,6 +150,8 @@ static bool execute(const char *command)
         }
     } else if (strncmp(command, "submit ", 7) == 0) {
         platform_submit(command + 7);
+    } else if (strcmp(command, "memory") == 0) {
+        printf("allocated %zu\n", __sanitizer_get_current_allocated_bytes());
     } else if (strcmp(command, "offer") == 0) {
         ui_offer_import();
     } else if (strncmp(command, "see ", 4) == 0) {
@@ -222,6 +227,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "usage: card_adv_sim URL|setup [DASHBOARD] [-- COMMAND...]\n");
         return 2;
     }
+    setvbuf(stdout, NULL, _IONBF, 0); /* A buffer would count as used memory. */
     lv_init();
     lv_tick_set_cb(now_ms);
     if (commands) {

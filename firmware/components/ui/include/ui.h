@@ -15,6 +15,7 @@ typedef enum {
     UI_KEY_MENU,
     UI_KEY_NEXT_VIEW,
     UI_KEY_PREVIOUS_VIEW,
+    UI_KEY_TOP, /* To the first entry, from there one page back. */
 } ui_key_t;
 
 typedef struct {
