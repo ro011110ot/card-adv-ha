@@ -27,6 +27,8 @@ Keep ESP-IDF v6.1.1, C and LVGL, and change how memory is used:
 ## Consequences
 
 - A message that does not fit is skipped and reported, the connection stays.
+- After a connection loss the old view stays visible until the new one has arrived. If both do
+  not fit, the old one is removed and the dashboard is loaded once more.
 - If LVGL gets no memory, the device restarts, because LVGL cannot go on.
 - The log prints free memory, the largest message and the unused stack every minute.
 
@@ -39,4 +41,4 @@ Keep ESP-IDF v6.1.1, C and LVGL, and change how memory is used:
 | Large views and graphs | 57 KB | 26 KB | 24 KB |
 
 The largest message tree was 32 KB. Every stack kept at least 4.8 KB. The limits stay as they
-are. Not tested: a new connection while a large view is open.
+are. Tested in the simulator only: a new connection while a large view is open.

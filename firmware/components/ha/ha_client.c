@@ -13,6 +13,7 @@
 #define PING_AFTER_MS 25000
 #define PONG_TIMEOUT_MS 10000
 #define RELOAD_DELAY_MS 5000
+#define RETRY_DELAY_MS 500 /* The user interface frees the old view first. */
 #define HISTORY_FINE_HOURS 72
 #define HISTORY_MAX_HOURS 168
 
@@ -739,7 +740,16 @@ static void dropped_message(ha_client_t *client)
 {
     lock(client);
     client->received_ms = client->now_ms;
-    if (client->loading) {
+    if (client->loading && client->dashboard.count > 0) {
+        /* After a connection loss the old view is still in memory. Try again without it,
+         * otherwise its values would stay stale. */
+        cancel(client, REQUEST_CONFIG);
+        ha_dashboard_clear(&client->dashboard);
+        ha_entities_clear(&client->entities);
+        client->reload_ms = client->now_ms + RETRY_DELAY_MS;
+        client->reload_ms += client->reload_ms == 0;
+        changed(client, HA_CHANGED_VIEW | HA_CHANGED_ENTITIES);
+    } else if (client->loading) {
         client->loading = false;
         cancel(client, REQUEST_CONFIG);
         show_message(client, "Dashboard is too large for this device");

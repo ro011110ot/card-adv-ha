@@ -114,6 +114,7 @@ class MockHomeAssistant:
         self.starting_seconds = 1.0  # After it, until everything is loaded.
         self.run_state = "RUNNING"
         self.oversized: set[str] = set()  # Commands with a huge answer.
+        self.oversized_once: set[str] = set()  # The same, but only the next one.
         self._tasks: set[asyncio.Task[None]] = set()
         self._sockets: dict[ServerConnection, dict[int, list[str]]] = {}
         self._server: Server | None = None
@@ -283,7 +284,8 @@ class MockHomeAssistant:
         elif kind != "subscribe_entities":
             await self._error(socket, message, "unknown_command", "Unknown command.")
             return
-        if kind in self.oversized:
+        if kind in self.oversized | self.oversized_once:
+            self.oversized_once.discard(kind)
             result = list(range(100_000))
         answer = {"id": message["id"], "type": "result", "success": True}
         await socket.send(json.dumps(answer | {"result": result}))

@@ -326,6 +326,28 @@ def test_home_assistant_restart() -> None:
     )
 
 
+def test_dashboard_that_only_fits_without_the_old_view_is_loaded_again() -> None:
+    mock = MockHomeAssistant()
+
+    async def scenario(mock: MockHomeAssistant) -> None:
+        await asyncio.sleep(1.5)
+        await mock.stop()
+        mock.oversized_once = {"lovelace/config"}
+        mock.states["climate.living_room"]["a"]["temperature"] = 17
+        await mock.start()
+
+    simulate(
+        mock,
+        "dashboard-rooms",
+        "see 20.6° / 21.5°",
+        "wait 2000",
+        "see 20.6° / 17°",
+        "shot loaded_again.ppm",
+        scenario=scenario,
+    )
+    assert not mock.oversized_once
+
+
 def test_view_without_enough_memory_is_cut() -> None:
     mock = MockHomeAssistant()
     mock.dashboards["configs"]["big"] = large_config(8_000)
