@@ -1,6 +1,6 @@
 # ADR 0001: ESP-IDF without PSRAM
 
-- Status: accepted (2026-12-30), memory not measured on the device yet
+- Status: accepted (2026-12-30), memory measured on the device
 - Date: 2026-12-30
 
 ## Context
@@ -28,5 +28,15 @@ Keep ESP-IDF v6.1.1, C and LVGL, and change how memory is used:
 
 - A message that does not fit is skipped and reported, the connection stays.
 - If LVGL gets no memory, the device restarts, because LVGL cannot go on.
-- The limits above are estimates. The log prints free memory, the largest message and the
-  unused stack every minute; adjust them after the first device tests.
+- The log prints free memory, the largest message and the unused stack every minute.
+
+## Measured on the device (2026-12-30, 8 minutes, `wss`, several dashboards with graphs)
+
+| Situation | Free | Lowest | Largest block |
+| --- | --- | --- | --- |
+| Start, before Wi-Fi is connected | 206 KB | 196 KB | 164 KB |
+| Connected, first view | 103 KB | 90 KB | 55 KB |
+| Large views and graphs | 57 KB | 26 KB | 24 KB |
+
+The largest message tree was 32 KB. Every stack kept at least 4.8 KB. The limits stay as they
+are. Not tested: a new connection while a large view is open.

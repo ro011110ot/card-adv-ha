@@ -2,8 +2,9 @@
 
 Standalone firmware for the M5Stack Cardputer Adv to show and control Home Assistant.
 
-**Status:** in development. Tested in a simulator with a mock server only, **not on a
-device yet**. It is a port of [tdeck-ha](https://github.com/ro011110ot/tdeck-ha) for a
+**Status:** in development. A first test on a Cardputer Adv passed (display, keys, Wi-Fi,
+dashboards, switching, graphs). The maintenance actions and the setup with a phone were
+tested in the simulator only. It is a port of [tdeck-ha](https://github.com/ro011110ot/tdeck-ha) for a
 device with a smaller screen, no touch and no PSRAM.
 
 ## Install
@@ -44,16 +45,33 @@ Dashboards, views and cards are read from Home Assistant, nothing is built into 
 The language follows Home Assistant ([languages](docs/languages.md)). Columns, colours,
 menu and hidden cards can be changed with a file ([layout](docs/layout.md)).
 
+## Keys
+
+No key needs Fn, except while a text is typed.
+
 | Key | Action |
 | --- | --- |
-| `;` `.` `,` `/` (printed arrows) | Move, scroll |
-| Enter | Activate |
-| Hold Enter, `h` | Hold action or details |
-| Left, right on a value | Decrease, increase. Enter types the value |
-| Backspace, Esc | Back |
-| `m`, Tab, button G0 | Menu |
-| `n`, `p` | Next view, previous view |
-| Fn with an arrow or Esc | The same while a text is typed |
+| `;` / `.` (up / down) | Previous / next entry, scrolls long texts. Repeats while held |
+| `,` / `/` (left / right) | Entry to the left / right. On a value: decrease / increase |
+| Enter | Activate the entry: switch, open, confirm. On a value: type it |
+| Hold Enter (0.6 s), `h` | Hold action of the card, or details |
+| Esc (`` ` ``) | To the first entry, from there one page back. On a view the first entry is the menu |
+| Backspace | One page back |
+| Button G0, `m`, Tab | Open the menu (on a view) |
+| `n` / `p` | Next / previous view |
+
+While a text or PIN is typed:
+
+| Key | Action |
+| --- | --- |
+| Letters, digits, symbols | Type. A PIN takes digits only |
+| Shift (Aa) | Hold it for capital letters and the upper symbols |
+| Backspace | Delete a character. In an empty field: one page back |
+| Enter | Accept |
+| Fn + arrow | Move to another entry or scroll |
+| Fn + Esc | Cancel, one page back |
+
+If the display is off, the first key only turns it on. Ctrl, Opt and Alt have no function.
 
 ## Maintenance
 
