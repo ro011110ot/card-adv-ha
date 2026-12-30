@@ -236,7 +236,7 @@ static void test_reconnect_with_backoff(void)
     setup();
     tick(0);
     CHECK(s_fake.opened == 1);
-    uint32_t expected[] = {1000, 2000, 4000, 8000, 16000, 32000, 60000, 60000};
+    uint32_t expected[] = {1000, 2000, 4000, 8000, 10000, 10000, 10000, 10000};
     for (int i = 0; i < 8; i++) {
         ha_client_closed(&s_client);
         tick(expected[i] - 1);

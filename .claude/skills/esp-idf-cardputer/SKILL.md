@@ -7,7 +7,9 @@ description: ESP-IDF v6.1.1 work for the M5Stack Cardputer Adv. Use when buildin
 
 Built 2026-12-30 with ESP-IDF v6.1.1, GCC esp-15.2.0_20251204 and esptool 5.7.0.
 Tested on a Cardputer Adv on 2026-12-30 through the Launcher: display, keys, Wi-Fi, TLS,
-dashboards, switching and graphs. The standalone image was never written to a device.
+dashboards, switching and graphs. The standalone image was
+installed and started too. After a restart of the router names were not resolved for about a
+minute, then the device connected again.
 Update this after each hardware test, and compare the ELF hash in the boot log with the
 build.
 

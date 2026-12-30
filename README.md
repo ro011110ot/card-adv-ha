@@ -58,14 +58,21 @@ Hold G0 while you connect the USB cable, then run this and press reset afterward
 esptool --chip esp32s3 write-flash 0x0 card-adv-ha-VERSION-standalone.bin
 ```
 
+**Update and keep the settings:** if the standalone image is already installed, write only the
+app, which is the launcher file, to its place:
+
+```bash
+esptool --chip esp32s3 write-flash 0x10000 card-adv-ha-VERSION-launcher.bin
+```
+
+Never do this on a device with the Launcher, it would overwrite the Launcher.
+
 ## Status
 
 | Tested on a Cardputer Adv | Tested in the simulator only |
 | --- | --- |
-| Installation with the Launcher, display, keys, text input, brightness, Wi-Fi, `https`, dashboards, switching, graphs, memory over 8 minutes | Setup with a phone, maintenance actions, Esc to the first entry, a new connection while a large view is open |
+| Installation with and without the Launcher, display, keys, text input, brightness, Wi-Fi, `https`, dashboards, switching, graphs, memory over 8 minutes | Setup with a phone, maintenance actions, Esc to the first entry, a new connection while a large view is open |
 
-The standalone image contains the same firmware. It was not written to a device yet: in an
-emulator (QEMU) it starts, up to the hardware that the emulator does not have.
 Reports are welcome in the [issues](https://github.com/ro011110ot/card-adv-ha/issues).
 
 ## Access token

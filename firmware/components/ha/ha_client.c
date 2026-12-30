@@ -7,7 +7,8 @@
 #include "ha_util.h"
 
 #define BACKOFF_MIN_MS 1000
-#define BACKOFF_MAX_MS 60000
+/* Short, because after a restart of the router names cannot be resolved for a while. */
+#define BACKOFF_MAX_MS 10000
 #define BACKOFF_RESTART_MS 5000
 #define HANDSHAKE_TIMEOUT_MS 20000
 #define PING_AFTER_MS 25000
