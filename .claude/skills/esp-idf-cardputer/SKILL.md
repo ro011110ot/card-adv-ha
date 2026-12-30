@@ -6,9 +6,10 @@ description: ESP-IDF v6.1.1 work for the M5Stack Cardputer Adv. Use when buildin
 # ESP-IDF on the Cardputer Adv
 
 Built 2026-12-30 with ESP-IDF v6.1.1, GCC esp-15.2.0_20251204 and esptool 5.7.0.
-**Nothing was tested on a Cardputer Adv yet.** The code comes from tdeck-ha 0.1.0, where
-Wi-Fi, TLS, setup, dashboards and maintenance were tested on a T-Deck Plus. Update this
-after each hardware test, and compare the ELF hash in the boot log with the build.
+Tested on a Cardputer Adv on 2026-12-30 through the Launcher: display, keys, Wi-Fi, TLS,
+dashboards, switching and graphs. The standalone image was never written to a device.
+Update this after each hardware test, and compare the ELF hash in the boot log with the
+build.
 
 `esp_websocket_client` 1.9.0 leaves the TLS fields of `WEBSOCKET_EVENT_ERROR` uninitialised.
 Read them in `DISCONNECTED` or `CLOSED`, and only for `WEBSOCKET_ERROR_TYPE_TCP_TRANSPORT`.

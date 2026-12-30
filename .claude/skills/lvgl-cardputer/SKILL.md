@@ -6,7 +6,7 @@ description: LVGL 9.6.1 user interface work for the 240x135 Cardputer Adv. Use w
 # LVGL 9.6.1 on the Cardputer Adv
 
 Verified 2026-12-28 against `lvgl/lvgl` 9.6.1 and `espressif/esp_lvgl_port` 2.9.3
-sources. The code comes from tdeck-ha. On the Cardputer Adv nothing was device tested yet.
+sources. The code comes from tdeck-ha. Display, keys and graphs were tested on the device on 2026-12-30.
 
 ## Rules
 

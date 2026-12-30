@@ -1,26 +1,72 @@
+<div align="center">
+
 # CardAdv-HA
 
-Standalone firmware for the M5Stack Cardputer Adv to show and control Home Assistant.
+**Your Home Assistant dashboards on the M5Stack Cardputer Adv, controlled by keyboard.**
 
-**Status:** in development. A first test on a Cardputer Adv passed (display, keys, Wi-Fi,
-dashboards, switching, graphs). The maintenance actions and the setup with a phone were
-tested in the simulator only. It is a port of [tdeck-ha](https://github.com/ro011110ot/tdeck-ha) for a
-device with a smaller screen, no touch and no PSRAM.
+[![Release](https://img.shields.io/github/v/release/ro011110ot/card-adv-ha)](https://github.com/ro011110ot/card-adv-ha/releases/latest)
+[![Build](https://github.com/ro011110ot/card-adv-ha/actions/workflows/release.yml/badge.svg)](https://github.com/ro011110ot/card-adv-ha/actions/workflows/release.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Install
+| | | |
+| :---: | :---: | :---: |
+| ![Tiles of a room](docs/images/rooms.png) | ![Gauges of a server](docs/images/system.png) | ![Graph of the last 24 hours](docs/images/graph.png) |
+| Dashboards | Gauges and sensors | Graphs |
+| ![Page of a light](docs/images/light.png) | ![Menu with views and dashboards](docs/images/menu.png) | ![Maintenance area](docs/images/maintenance.png) |
+| Controls | Menu | Maintenance |
 
-**With the [bmorcelli Launcher](https://github.com/bmorcelli/Launcher)** (recommended, keeps
-your other firmware): build with `tools/release.sh`, copy
-`dist/card-adv-ha-VERSION-launcher.bin` to the SD card or upload it in the web page of the
-Launcher, and install it there. If an update does not fit into the old partition, delete
-only the partition of this firmware in the Launcher and install again. The settings stay.
+<sub>Screenshots of the PC simulator with sample data</sub>
 
-**Without the Launcher:** this **replaces the Launcher and its partition table and
-deletes all stored settings**, so other firmware on the device is lost.
+</div>
+
+## Features
+
+- **Your dashboards, nothing to configure twice:** views, cards and names come from Home
+  Assistant, with live values and graphs.
+- **Controls:** lights, switches, climate, covers, media players, fans, times and more.
+- **Made for the keyboard:** every function has a key, see [Keys](#keys).
+- **Easy setup:** by phone or PC, on the device, or with a file on the SD card.
+- **Languages:** English and German built in, others from the SD card.
+- **Your layout:** columns, colours, menu and hidden cards can be changed with a file.
+- **Maintenance area** (optional, with PIN): updates, repairs, errors, backup and restart.
+- **No integration or add-on** needed in Home Assistant, `https` with certificate check.
+
+## Which file do I need?
+
+Download from the [latest release](https://github.com/ro011110ot/card-adv-ha/releases/latest):
+
+| Your device | File | Your other firmware |
+| --- | --- | --- |
+| With the [bmorcelli Launcher](https://github.com/bmorcelli/Launcher) (recommended) | `card-adv-ha-VERSION-launcher.bin` | stays |
+| Without the Launcher | `card-adv-ha-VERSION-standalone.bin` | **is deleted** |
+
+### With the Launcher
+
+Copy the file to the SD card or upload it in the web page of the Launcher, and install it
+there. It needs a partition of 1664 KB. If an update does not fit into the old partition,
+delete only `cardad` in the Launcher and install again. The settings stay.
+
+### Without the Launcher
+
+> [!WARNING]
+> This replaces **everything** on the device: the Launcher, its partition table, other
+> firmware and all stored settings.
+
+Hold G0 while you connect the USB cable, then run this and press reset afterwards:
 
 ```bash
-esptool --chip esp32s3 write-flash 0x0 card-adv-ha-VERSION-full-flash.bin
+esptool --chip esp32s3 write-flash 0x0 card-adv-ha-VERSION-standalone.bin
 ```
+
+## Status
+
+| Tested on a Cardputer Adv | Tested in the simulator only |
+| --- | --- |
+| Installation with the Launcher, display, keys, text input, brightness, Wi-Fi, `https`, dashboards, switching, graphs, memory over 8 minutes | Setup with a phone, maintenance actions, Esc to the first entry, a new connection while a large view is open |
+
+The standalone image contains the same firmware. It was not written to a device yet: in an
+emulator (QEMU) it starts, up to the hardware that the emulator does not have.
+Reports are welcome in the [issues](https://github.com/ro011110ot/card-adv-ha/issues).
 
 ## Access token
 
@@ -111,7 +157,7 @@ Needs ESP-IDF v6.1.1, see `tools/idf.sh` for the expected paths.
 
 ```bash
 tools/idf.sh idf.py -C firmware build   # for development
-tools/release.sh                        # both images in dist/, from committed source
+tools/release.sh                        # both release images in dist/, from committed source
 ```
 
 A pushed tag such as `v0.1.0` lets GitHub build, test and publish a release
@@ -139,6 +185,7 @@ ninja -C sim/build && sim/build/test_ha
 sim/build/test_config docs/config.example.json
 sim/build/test_keymap
 cd tools/mock_ha && uv run pytest -n 3
+uv run python screenshots.py              # renews docs/images
 ```
 
 ## License
@@ -151,3 +198,6 @@ Montserrat (SIL Open Font License 1.1) and Material Design Icons (Apache License
 included as generated bitmap fonts. The images contain ESP-IDF, mDNS, the WebSocket client
 and `esp_lvgl_port` (Apache License 2.0), LVGL and cJSON (MIT), and other libraries that come
 with ESP-IDF.
+
+CardAdv-HA is a port of [tdeck-ha](https://github.com/ro011110ot/tdeck-ha) for a device with a
+smaller screen, no touch and no PSRAM. It is not affiliated with Home Assistant or M5Stack.

@@ -90,7 +90,7 @@ def simulate(
     names = [c.removeprefix("shot ") for c in commands if c.startswith("shot ")]
     for shot in (SHOTS / name for name in names):
         image = Image.open(shot)
-        image.resize((640, 480), Image.Resampling.NEAREST).save(
+        image.resize((720, 405), Image.Resampling.NEAREST).save(
             shot.with_suffix(".png")
         )
         shot.unlink()
