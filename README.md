@@ -71,7 +71,7 @@ Never do this on a device with the Launcher, it would overwrite the Launcher.
 
 | Tested on a Cardputer Adv | Tested in the simulator only |
 | --- | --- |
-| Installation with and without the Launcher, display, keys, text input, brightness, Wi-Fi, `https`, dashboards, switching, graphs, memory over 8 minutes | Setup with a phone, maintenance actions, Esc to the first entry, a new connection while a large view is open |
+| Installation with and without the Launcher, display, keys, text input, brightness, Wi-Fi, `https`, dashboards, switching, graphs, Esc to the first entry, new connection after a restart of the router, 25 minutes without interruption | Setup with a phone, maintenance actions, a new connection while a large view is open |
 
 Reports are welcome in the [issues](https://github.com/ro011110ot/card-adv-ha/issues).
 
