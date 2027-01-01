@@ -1,5 +1,13 @@
 Standalone firmware for the **M5Stack Cardputer Adv** to show and control Home Assistant.
 
+## Changes
+
+- The device tries to reach Home Assistant at least every 10 seconds. Before, it could wait up
+  to a minute, for example after a restart of the router.
+
+To update a standalone installation without losing the settings, see
+[Without the Launcher](https://github.com/ro011110ot/card-adv-ha/blob/v@VERSION@/README.md#without-the-launcher).
+
 ## Which file do I need?
 
 | Your device | Download | What happens |
